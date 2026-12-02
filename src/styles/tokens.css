@@ -1,0 +1,69 @@
+/*
+ * MK Jewels design tokens.
+ * Palette verified against the supplied logo artwork (gold #D9B774 measured from
+ * the official mark) and mkjewels.in (ink #1A1A1A, Jost body, Playfair headings,
+ * square corners). Gold is a restrained accent: hairlines and small marks only.
+ * Text-on-ivory colours are chosen for WCAG AA contrast.
+ */
+:root {
+  /* colour */
+  --c-ivory: #faf8f3;        /* page */
+  --c-ivory-deep: #f3eee4;   /* selected / pressed surfaces */
+  --c-paper: #fffdf9;        /* raised surfaces (inputs) */
+  --c-ink: #1a1a1a;          /* brand ink — text, primary actions */
+  --c-ink-soft: #2b2824;
+  --c-muted: #6b645a;        /* secondary text — 5.6:1 on ivory */
+  --c-gold: #d9b774;         /* official logo gold — decorative lines only */
+  --c-gold-deep: #85652b;    /* gold-toned TEXT — 4.9:1 on ivory */
+  --c-gold-on-ink: #d9b774;  /* gold text on ink — 9.6:1 */
+  --c-line: #e4dccd;         /* hairlines */
+  --c-line-strong: #c9bca5;
+  --c-ivory-on-ink: #f1ece2;
+  --c-muted-on-ink: #b5ada0;
+  --c-error: #8f2b23;        /* 7:1 on ivory */
+  --c-focus: #1a1a1a;
+
+  /* type */
+  --f-sans: var(--font-jost), var(--font-mukta), var(--font-mukta-vaani), "Segoe UI", system-ui, sans-serif;
+  --f-serif: var(--font-playfair), var(--font-noto-serif-deva), var(--font-noto-serif-guj), Georgia, serif;
+  --t-xs: 0.8125rem;   /* 13 */
+  --t-sm: 0.9375rem;   /* 15 */
+  --t-md: 1.0625rem;   /* 17 — body, answers */
+  --t-lg: clamp(1.1875rem, 1.05rem + 0.6vw, 1.375rem);  /* questions */
+  --t-xl: clamp(1.75rem, 1.3rem + 2vw, 2.5rem);          /* display */
+  --t-2xl: clamp(2.25rem, 1.6rem + 3vw, 3.5rem);
+  --track-caps: 0.18em;
+  --track-body: 0.02em;
+
+  /* space (4px base) */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 64px; --s-9: 96px;
+
+  /* form */
+  --radius: 0;           /* brand: square corners */
+  --hairline: 1px;
+  --tap: 48px;           /* minimum touch target */
+  --shadow-lift: 0 1px 0 rgba(26, 26, 26, 0.04), 0 8px 24px -16px rgba(26, 26, 26, 0.25);
+
+  /* motion */
+  --ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --ease-lux: cubic-bezier(0.2, 0.7, 0.1, 1);
+  --d-tap: 160ms;
+  --d-leave: 140ms;
+  --d-enter: 340ms;
+  --d-progress: 360ms;
+  --d-reveal: 900ms;
+
+  /* layout */
+  --bp-panel: 960px; /* documentation only — media queries use literals */
+  --measure: 34rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --d-tap: 0ms;
+    --d-leave: 0ms;
+    --d-enter: 0ms;
+    --d-progress: 0ms;
+    --d-reveal: 0ms;
+  }
+}

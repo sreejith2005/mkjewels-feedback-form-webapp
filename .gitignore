@@ -1,0 +1,27 @@
+# dependencies
+node_modules/
+
+# next.js / build
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# environment — never commit real secrets
+.env
+.env.*
+!.env.example
+
+# local QA artefacts
+screenshots/
+playwright-report/
+test-results/
+.vercel
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.log
+
+# original source files (staff names, form IDs) — kept locally, never in the public repo
+reference/

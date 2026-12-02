@@ -1,0 +1,39 @@
+{
+  "name": "mk-jewels-customer-experience",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MK Jewels — Customer Experience: post-visit feedback and management analytics (Next.js + Google Sheets / Apps Script).",
+  "engines": {
+    "node": ">=20.9.0"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check": "npm run typecheck && npm run lint && npm run test",
+    "brand:assets": "python scripts/build_brand_assets.py",
+    "screenshots": "node scripts/screenshots.mjs"
+  },
+  "dependencies": {
+    "jose": "^6.2.19",
+    "next": "16.4.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.2.0",
+    "eslint": "^10.16.0",
+    "eslint-config-next": "16.4.6",
+    "playwright-core": "^1.65.2",
+    "typescript": "5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
