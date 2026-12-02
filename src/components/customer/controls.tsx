@@ -3,13 +3,12 @@
 import { useId, useRef, type KeyboardEvent } from "react";
 import { format, type Dictionary } from "@/lib/i18n";
 import { NOTE_MAX_LENGTH, OPTIONS, type ChoiceQuestionId } from "@/lib/questionnaire/definition";
-import { Icon, NpsFace, OPTION_ICON } from "./icons";
-import s from "./question.module.css";
+import { COURTESY_EMOJI, NPS_EMOJI, OPTION_EMOJI, TILE_LAYOUT, npsTone } from "./emoji";
+import s from "./classic.module.css";
 
 /**
  * Radio-group keyboard model (WAI-ARIA APG): Tab enters the group on the
- * selected item, arrow keys MOVE FOCUS only (so nothing auto-advances by
- * accident), Enter/Space select.
+ * selected item, arrow keys move focus only, Enter/Space select.
  */
 function useRoving(count: number) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -42,86 +41,79 @@ export function NpsScale({ value, onPick, disabled, t, labelledBy }: PickProps<n
   const focusIndex = value ?? 0;
   const anchorsId = useId();
   return (
-    <div className={s.npsWrap}>
-      <div role="radiogroup" aria-labelledby={labelledBy} aria-describedby={anchorsId} className={s.nps}>
-        {Array.from({ length: 11 }, (_, n) => {
-          const selected = value === n;
-          return (
-            <button
-              key={n}
-              ref={(el) => {
-                refs.current[n] = el;
-              }}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              aria-label={format(t.scale.valueLabel, { n })}
-              tabIndex={n === focusIndex ? 0 : -1}
-              className={s.npsCell}
-              data-selected={selected || undefined}
-              data-row={n <= 5 ? "a" : "b"}
-              disabled={disabled}
-              onClick={() => onPick(n)}
-              onKeyDown={(e) => onKeyDown(e, n)}
-            >
-              <span className={s.npsFace}>
-                <NpsFace score={n} />
-              </span>
-              <span className={s.npsNum}>{n}</span>
-            </button>
-          );
-        })}
+    <div>
+      <div role="radiogroup" aria-labelledby={labelledBy} aria-describedby={anchorsId} className={`${s.scale} ${s.scale11}`}>
+        {Array.from({ length: 11 }, (_, n) => (
+          <button
+            key={n}
+            ref={(el) => {
+              refs.current[n] = el;
+            }}
+            type="button"
+            role="radio"
+            aria-checked={value === n}
+            aria-label={format(t.scale.valueLabel, { n })}
+            tabIndex={n === focusIndex ? 0 : -1}
+            className={s.scaleBtn}
+            data-tone={npsTone(n)}
+            disabled={disabled}
+            onClick={() => onPick(n)}
+            onKeyDown={(e) => onKeyDown(e, n)}
+          >
+            <span className={s.emo} aria-hidden="true">
+              {NPS_EMOJI[n]}
+            </span>
+            <span className={s.num}>{n}</span>
+          </button>
+        ))}
       </div>
-      <div className={s.anchors} id={anchorsId}>
-        <span>
-          <span className={s.anchorNum} aria-hidden="true">0</span> {t.scale.low}
-        </span>
-        <span>
-          {t.scale.high} <span className={s.anchorNum} aria-hidden="true">10</span>
-        </span>
+      <div className={s.legend} id={anchorsId}>
+        <span>{t.scale.low}</span>
+        <span>{t.scale.high}</span>
       </div>
     </div>
   );
 }
 
-/* ------------------------------------------------------------ choice list */
+/* ---------------------------------------------------------- tap tiles */
 
 export function ChoiceList({ q, value, onPick, disabled, t, labelledBy }: PickProps<string> & { q: ChoiceQuestionId }) {
   const options = OPTIONS[q];
   const { refs, onKeyDown } = useRoving(options.length);
   const labels = t.options[q] as Record<string, string>;
-  const icons = OPTION_ICON[q];
+  const emoji = OPTION_EMOJI[q];
+  const layout = TILE_LAYOUT[q] ?? { cols: 2 };
   const selectedIndex = options.findIndex((o) => o.id === value);
   return (
-    <div role="radiogroup" aria-labelledby={labelledBy} className={s.choices} data-count={options.length}>
-      {options.map((o, i) => {
-        const selected = o.id === value;
-        return (
-          <button
-            key={o.id}
-            ref={(el) => {
-              refs.current[i] = el;
-            }}
-            type="button"
-            role="radio"
-            aria-checked={selected}
-            tabIndex={i === (selectedIndex >= 0 ? selectedIndex : 0) ? 0 : -1}
-            className={s.choice}
-            data-selected={selected || undefined}
-            disabled={disabled}
-            onClick={() => onPick(o.id)}
-            onKeyDown={(e) => onKeyDown(e, i)}
-          >
-            {icons?.[o.id] && (
-              <span className={s.choiceIcon}>
-                <Icon name={icons[o.id]!} />
-              </span>
-            )}
-            <span className={s.choiceLabel}>{labels[o.id]}</span>
-            <span className={s.choiceMark} aria-hidden="true" />
-          </button>
-        );
-      })}
+    <div
+      role="radiogroup"
+      aria-labelledby={labelledBy}
+      className={`${s.tiles} ${layout.small ? s.small : ""}`}
+      style={{ gridTemplateColumns: `repeat(${layout.cols}, minmax(0, 1fr))` }}
+    >
+      {options.map((o, i) => (
+        <button
+          key={o.id}
+          ref={(el) => {
+            refs.current[i] = el;
+          }}
+          type="button"
+          role="radio"
+          aria-checked={o.id === value}
+          tabIndex={i === (selectedIndex >= 0 ? selectedIndex : 0) ? 0 : -1}
+          className={s.tile}
+          disabled={disabled}
+          onClick={() => onPick(o.id)}
+          onKeyDown={(e) => onKeyDown(e, i)}
+        >
+          {emoji?.[o.id] && (
+            <span className={s.ic} aria-hidden="true">
+              {emoji[o.id]}
+            </span>
+          )}
+          <span>{labels[o.id]}</span>
+        </button>
+      ))}
     </div>
   );
 }
@@ -133,34 +125,28 @@ export function CourtesyScale({ value, onPick, disabled, t, labelledBy }: PickPr
   const { refs, onKeyDown } = useRoving(options.length);
   const selectedIndex = options.findIndex((o) => o.id === value);
   return (
-    <div role="radiogroup" aria-labelledby={labelledBy} className={s.courtesy}>
-      {options.map((o, i) => {
-        const selected = o.id === value;
-        return (
-          <button
-            key={o.id}
-            ref={(el) => {
-              refs.current[i] = el;
-            }}
-            type="button"
-            role="radio"
-            aria-checked={selected}
-            tabIndex={i === (selectedIndex >= 0 ? selectedIndex : 0) ? 0 : -1}
-            className={s.courtesyCell}
-            data-selected={selected || undefined}
-            disabled={disabled}
-            onClick={() => onPick(o.id)}
-            onKeyDown={(e) => onKeyDown(e, i)}
-          >
-            <span className={s.courtesyPips} aria-hidden="true">
-              {options.map((_, k) => (
-                <i key={k} data-on={k <= i || undefined} />
-              ))}
-            </span>
-            <span className={s.courtesyLabel}>{(t.options.courtesy as Record<string, string>)[o.id]}</span>
-          </button>
-        );
-      })}
+    <div role="radiogroup" aria-labelledby={labelledBy} className={`${s.scale} ${s.scale5}`}>
+      {options.map((o, i) => (
+        <button
+          key={o.id}
+          ref={(el) => {
+            refs.current[i] = el;
+          }}
+          type="button"
+          role="radio"
+          aria-checked={o.id === value}
+          tabIndex={i === (selectedIndex >= 0 ? selectedIndex : 0) ? 0 : -1}
+          className={s.scaleBtn}
+          disabled={disabled}
+          onClick={() => onPick(o.id)}
+          onKeyDown={(e) => onKeyDown(e, i)}
+        >
+          <span className={s.emo} aria-hidden="true">
+            {COURTESY_EMOJI[o.id]}
+          </span>
+          <span className={s.txt}>{(t.options.courtesy as Record<string, string>)[o.id]}</span>
+        </button>
+      ))}
     </div>
   );
 }
@@ -190,18 +176,13 @@ export function RemarksStep({
   t: Dictionary;
   labelledBy: string;
 }) {
-  const hintId = useId();
   const consentId = useId();
   const hasText = value.trim().length > 0;
   return (
-    <div className={s.remarks}>
-      <p className={s.hint} id={hintId}>
-        {t.questions.noteHint}
-      </p>
+    <div>
       <textarea
         className={s.textarea}
         aria-labelledby={labelledBy}
-        aria-describedby={hintId}
         placeholder={t.questions.notePlaceholder}
         value={value}
         maxLength={NOTE_MAX_LENGTH}
@@ -211,30 +192,19 @@ export function RemarksStep({
       />
       {showConsent && (
         <label className={s.consent} htmlFor={consentId} data-disabled={!hasText || undefined}>
-          <input
-            id={consentId}
-            type="checkbox"
-            className={s.consentBox}
-            checked={consent && hasText}
-            disabled={!hasText || busy}
-            onChange={(e) => onConsent(e.target.checked)}
-          />
+          <input id={consentId} type="checkbox" checked={consent && hasText} disabled={!hasText || busy} onChange={(e) => onConsent(e.target.checked)} />
           <span>
-            <span className={s.consentLabel}>{t.consent.label}</span>
+            {t.consent.label}
             <span className={s.consentDetail}>{t.consent.detail}</span>
           </span>
         </label>
       )}
-      <div className={s.actions}>
-        <button type="button" className={s.primary} onClick={onSubmit} disabled={busy}>
-          {t.actions.submit}
-        </button>
-        {hasText && (
-          <button type="button" className={s.quiet} onClick={onSkip} disabled={busy}>
-            {t.actions.skipSubmit}
-          </button>
-        )}
-      </div>
+      <button type="button" className={s.btn} onClick={onSubmit} disabled={busy}>
+        {t.actions.submit}
+      </button>
+      <button type="button" className={s.link} onClick={onSkip} disabled={busy}>
+        {t.actions.skipSubmit}
+      </button>
     </div>
   );
 }

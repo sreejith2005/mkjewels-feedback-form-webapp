@@ -8,10 +8,9 @@ import { nextSeq, sendScore, sendSubmission, type ClientStatus, type Identity } 
 import { clearDraft, draftKey, loadDraft, saveDraft } from "@/lib/customer/draft";
 import type { VisitSession } from "@/lib/feedback/types";
 import { ChoiceList, CourtesyScale, NpsScale, RemarksStep } from "./controls";
-import { LanguageMenu, Logo, PrivacyNote, ProgressBar } from "./chrome";
+import { LanguageMenu, PrivacyNote, ProgressBar } from "./chrome";
 import { Completion, StatusPanel, Submitting, type CustomerConfig } from "./outcomes";
-import s from "./app.module.css";
-import q from "./question.module.css";
+import s from "./classic.module.css";
 
 export type EntryMode = "token" | "walkin" | "invalid" | "expired" | "unavailable";
 
@@ -34,7 +33,7 @@ type Phase =
   | { kind: "unavailable" } // could not load the visit
   | { kind: "submitFailed"; reason: "offline" | "unavailable" | "failed" };
 
-const SELECT_FEEDBACK_MS = 220;
+const SELECT_FEEDBACK_MS = 260; // the original advanced ~380 ms after a tap
 
 function prefersReducedMotion() {
   return typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -51,7 +50,7 @@ function newSubmissionId(): string {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
 
-export default function FeedbackApp({ mode, token, visit, config, initialLang, playIntro }: Props) {
+export default function FeedbackApp({ mode, token, visit, config, initialLang, playIntro: _playIntro }: Props) {
   const [lang, setLang] = useState<Lang>(initialLang);
   const t = dict(lang);
 
@@ -162,7 +161,7 @@ export default function FeedbackApp({ mode, token, visit, config, initialLang, p
     };
     if (prefersReducedMotion()) return swap();
     setLeaving(true);
-    window.setTimeout(swap, 140);
+    window.setTimeout(swap, 120);
   }, []);
 
   /* ---- immediate score capture */
@@ -247,17 +246,6 @@ export default function FeedbackApp({ mode, token, visit, config, initialLang, p
   const progress = progressFor(answers, current);
   const firstName = visit?.firstName ?? null;
 
-  const hero = (
-    <div className={s.hero}>
-      {firstName && <p className={s.greeting}>{format(t.intro.greeting, { name: firstName })}</p>}
-      <h1 className={s.title}>
-        <span>{t.intro.titleA}</span> <em>{t.intro.titleB}</em>
-      </h1>
-      <p className={s.subtitle}>{t.intro.subtitle}</p>
-      {config.founderName && <p className={s.founder}>{format(t.intro.founder, { founder: config.founderName })}</p>}
-    </div>
-  );
-
   const questionText = (id: QuestionId): string => {
     if (id === "note") return seg === "detractor" ? t.questions.noteDetractor : seg === "passive" ? t.questions.notePassive : t.questions.notePromoter;
     return t.questions[id];
@@ -269,65 +257,61 @@ export default function FeedbackApp({ mode, token, visit, config, initialLang, p
     const busy = leaving;
     const common = { t, labelledBy: headingId, disabled: busy };
     return (
-      <div className={s.question} data-dir={direction} data-leaving={leaving || undefined} key={current}>
-        <h2 className={s.questionText} id={headingId} tabIndex={-1} ref={headingRef}>
+      <div className={s.slide} data-dir={direction} data-leaving={leaving || undefined} key={current}>
+        <h2 className={s.q} id={headingId} tabIndex={-1} ref={headingRef}>
+          <span className={s.n}>{progress.position}.</span>
           {questionText(current)}
         </h2>
-        {current === "occasion" && <p className={q.hint}>{t.questions.occasionHint}</p>}
-        <div className={s.answerArea}>
-          {current === "nps" && <NpsScale {...common} value={answers.nps} onPick={(v) => pick("nps", v)} />}
-          {current === "courtesy" && <CourtesyScale {...common} value={answers.courtesy} onPick={(v) => pick("courtesy", v)} />}
-          {current !== "nps" && current !== "courtesy" && current !== "note" && (
-            <ChoiceList {...common} q={current as ChoiceQuestionId} value={answers[current as ChoiceQuestionId]} onPick={(v) => pick(current, v)} />
-          )}
-          {current === "note" && (
-            <RemarksStep
-              t={t}
-              labelledBy={headingId}
-              value={answers.note ?? ""}
-              onChange={(v) => setAnswers((a) => applyAnswer(a, "note", v))}
-              showConsent={seg === "promoter"}
-              consent={answers.consent === true}
-              onConsent={(v) => setAnswers((a) => applyAnswer(a, "consent", v || undefined))}
-              onSubmit={() => void submit(answers)}
-              onSkip={() => void submit({ ...answers, note: undefined, consent: undefined })}
-              busy={busy}
-            />
-          )}
-        </div>
+        {current === "occasion" && <p className={s.hint}>{t.questions.occasionHint}</p>}
+        {current === "note" && <p className={s.hint}>{t.questions.noteHint}</p>}
+        {current === "nps" && <NpsScale {...common} value={answers.nps} onPick={(v) => pick("nps", v)} />}
+        {current === "courtesy" && <CourtesyScale {...common} value={answers.courtesy} onPick={(v) => pick("courtesy", v)} />}
+        {current !== "nps" && current !== "courtesy" && current !== "note" && (
+          <ChoiceList {...common} q={current as ChoiceQuestionId} value={answers[current as ChoiceQuestionId]} onPick={(v) => pick(current, v)} />
+        )}
+        {current === "note" && (
+          <RemarksStep
+            t={t}
+            labelledBy={headingId}
+            value={answers.note ?? ""}
+            onChange={(v) => setAnswers((a) => applyAnswer(a, "note", v))}
+            showConsent={seg === "promoter"}
+            consent={answers.consent === true}
+            onConsent={(v) => setAnswers((a) => applyAnswer(a, "consent", v || undefined))}
+            onSubmit={() => void submit(answers)}
+            onSkip={() => void submit({ ...answers, note: undefined, consent: undefined })}
+            busy={busy}
+          />
+        )}
         {answered && (
-          <div className={q.actions}>
-            <button type="button" className={q.secondary} onClick={proceed} disabled={busy}>
-              {t.actions.continue}
-            </button>
-          </div>
+          <button type="button" className={s.link} onClick={proceed} disabled={busy}>
+            {t.actions.continue} →
+          </button>
         )}
       </div>
     );
   };
 
   const siteLink = config.siteUrl;
+  const inQuestions = phase.kind === "questions";
   let body: React.ReactNode;
   switch (phase.kind) {
     case "questions":
       body = (
         <>
-          {current === "nps" ? (
-            <div className={s.heroMobile}>{hero}</div>
-          ) : (
-            <h1 className={`visually-hidden ${s.mobileOnly}`}>
-              {t.intro.titleA} {t.intro.titleB}
-            </h1>
-          )}
           <ProgressBar progress={progress} canGoBack={history.length > 0} onBack={back} t={t} />
-          <div className={s.stage} ref={stageRef}>
+          <div className={s.card} ref={stageRef}>
             {renderQuestion()}
           </div>
         </>
       );
       break;
     case "submitting":
-      body = <Submitting t={t} />;
+      body = (
+        <div className={s.card}>
+          <Submitting t={t} />
+        </div>
+      );
       break;
     case "done":
       body = <Completion score={phase.score} segment={segmentOf(phase.score)!} callback={phase.callback} walkIn={mode === "walkin"} firstName={firstName} config={config} t={t} />;
@@ -358,38 +342,41 @@ export default function FeedbackApp({ mode, token, visit, config, initialLang, p
     }
   }
 
-  const calm = phase.kind === "done" && segmentOf(phase.score) === "detractor";
-
   return (
-    <div className={s.shell} data-intro={playIntro || undefined} data-calm={calm || undefined} lang={t.meta.htmlLang}>
-      <aside className={s.panel}>
-        <div className={s.panelInner}>
-          <div className={s.panelLogo}>
-            <Logo tone="gold" height={132} alt={t.brand.logoAlt} />
-          </div>
-          <div className={s.panelHero}>{hero}</div>
-          <p className={s.panelFoot}>{t.brand.since}</p>
-        </div>
-      </aside>
-
-      <div className={s.main}>
-        <header className={s.header}>
-          <div className={s.headerLogo}>
-            <Logo tone="ink" height={58} alt={t.brand.logoAlt} />
-          </div>
-          <LanguageMenu lang={lang} onChange={changeLang} t={t} />
-        </header>
-        <span className={s.headerRule} aria-hidden="true" />
-
-        <main className={s.content} id="main">
-          {body}
-        </main>
-
-        <footer className={s.footer}>
-          <PrivacyNote t={t} />
-          <p className={s.footerLine}>{t.brand.footer}</p>
-        </footer>
+    <div className={s.page} lang={t.meta.htmlLang}>
+      <div className={s.topbar}>
+        <span lang="en">{t.brand.tagline}</span>
+        <LanguageMenu lang={lang} onChange={changeLang} t={t} />
       </div>
+      <header className={s.header}>
+        <p className={s.wordmark} lang="en">
+          MK JEWELS
+        </p>
+        <p className={s.navstrip}>
+          {t.brand.stripA} <span aria-hidden="true">✦</span> {t.brand.stripB}
+        </p>
+      </header>
+
+      <main className={s.main} id="main">
+        {inQuestions && (
+          <>
+            {firstName && <p className={s.hello}>{format(t.intro.greeting, { name: firstName })}</p>}
+            <h1 className={s.title}>
+              <span className={s.serif}>{t.intro.titleA}</span> <span className={s.script}>{t.intro.titleB}</span>
+            </h1>
+            <p className={s.sub}>{t.intro.subtitle}</p>
+            {config.founderName && <p className={s.founder}>{format(t.intro.founder, { founder: config.founderName })}</p>}
+          </>
+        )}
+        {body}
+      </main>
+
+      <footer className={s.footer}>
+        <PrivacyNote t={t} />
+        <p>
+          © {new Date().getFullYear()} {t.brand.footer.replace(/^MK Jewels/, "MK JEWELS")}
+        </p>
+      </footer>
     </div>
   );
 }

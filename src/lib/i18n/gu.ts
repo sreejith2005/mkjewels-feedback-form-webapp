@@ -5,6 +5,9 @@ const gu: Dictionary = {
   meta: { code: "gu", name: "ગુજરાતી", short: "ગુ", htmlLang: "gu" },
 
   brand: {
+    tagline: "Bold, modern, made to shine", // ORIGINAL top strip (brand line, kept in English)
+    stripA: "ગ્રાહક પ્રતિભાવ",
+    stripB: "આપનો અભિપ્રાય મહત્વનો છે",
     logoAlt: "MK Jewels",
     footer: "MK Jewels · બાંદ્રા · લોખંડવાલા · ઝવેરી બજાર · અમદાવાદ",
     since: "1999 થી",
@@ -25,7 +28,7 @@ const gu: Dictionary = {
     back: "પાછળ",
     progress: "પ્રશ્ન {n} / {total}",
     progressRange: "પ્રશ્ન {n} / {min}–{max}",
-    progressShort: "{n} / {total}",
+    progressShort: "{total} માંથી {n}",
   },
 
   questions: {

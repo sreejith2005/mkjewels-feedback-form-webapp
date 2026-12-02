@@ -5,6 +5,9 @@ const hi: Dictionary = {
   meta: { code: "hi", name: "हिन्दी", short: "हि", htmlLang: "hi" },
 
   brand: {
+    tagline: "Bold, modern, made to shine", // ORIGINAL top strip (brand line, kept in English)
+    stripA: "ग्राहक फ़ीडबैक",
+    stripB: "आपकी राय मायने रखती है",
     logoAlt: "MK Jewels",
     footer: "MK Jewels · बांद्रा · लोखंडवाला · ज़वेरी बाज़ार · अहमदाबाद",
     since: "1999 से",
@@ -25,7 +28,7 @@ const hi: Dictionary = {
     back: "पीछे",
     progress: "प्रश्न {n} / {total}",
     progressRange: "प्रश्न {n} / {min}–{max}",
-    progressShort: "{n} / {total}",
+    progressShort: "{total} में से {n}",
   },
 
   questions: {

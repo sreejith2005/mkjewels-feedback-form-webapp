@@ -7,6 +7,9 @@ const en = {
   meta: { code: "en", name: "English", short: "EN", htmlLang: "en" },
 
   brand: {
+    tagline: "Bold, modern, made to shine", // ORIGINAL top strip (brand line, kept in English)
+    stripA: "Customer Feedback",
+    stripB: "Your Opinion Matters",
     logoAlt: "MK Jewels",
     footer: "MK Jewels · Bandra · Lokhandwala · Zaveri Bazaar · Ahmedabad", // ORIGINAL footer branches
     since: "Since 1999",
@@ -20,8 +23,8 @@ const en = {
 
   intro: {
     greeting: "Dear {name},",
-    titleA: "Rate your", // ORIGINAL "Rate Your Experience"
-    titleB: "experience",
+    titleA: "Rate Your", // ORIGINAL "Rate Your Experience"
+    titleB: "Experience",
     subtitle: "Just a few taps, no typing!", // ORIGINAL
     founder: "Every response is personally read by our founder, {founder}.", // ORIGINAL (configurable)
   },
@@ -30,7 +33,7 @@ const en = {
     back: "Back",
     progress: "Question {n} of {total}",
     progressRange: "Question {n} of {min}–{max}",
-    progressShort: "{n} / {total}",
+    progressShort: "{n} of {total}",
   },
 
   questions: {
@@ -110,7 +113,7 @@ const en = {
 
   thanks: {
     titleA: "Thank",
-    titleB: "you",
+    titleB: "You",
     promoter: "We're delighted you loved your experience! Customers like you are the heart of MK Jewels.", // ORIGINAL
     passive: "Thank you for your honest feedback. We'll work on making your next visit a perfect 10.", // ORIGINAL
     detractor: "We're truly sorry we didn't meet your expectations. Thank you for telling us — your feedback has been recorded and will be reviewed by our team.",

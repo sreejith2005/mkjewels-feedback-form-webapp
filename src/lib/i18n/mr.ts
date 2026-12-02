@@ -5,6 +5,9 @@ const mr: Dictionary = {
   meta: { code: "mr", name: "मराठी", short: "म", htmlLang: "mr" },
 
   brand: {
+    tagline: "Bold, modern, made to shine", // ORIGINAL top strip (brand line, kept in English)
+    stripA: "ग्राहक अभिप्राय",
+    stripB: "तुमचे मत महत्त्वाचे आहे",
     logoAlt: "MK Jewels",
     footer: "MK Jewels · वांद्रे · लोखंडवाला · झवेरी बाजार · अहमदाबाद",
     since: "1999 पासून",
@@ -25,7 +28,7 @@ const mr: Dictionary = {
     back: "मागे",
     progress: "प्रश्न {n} / {total}",
     progressRange: "प्रश्न {n} / {min}–{max}",
-    progressShort: "{n} / {total}",
+    progressShort: "{total} पैकी {n}",
   },
 
   questions: {

@@ -12,13 +12,13 @@ IDs refer to `docs/REFERENCE_AUDIT.md`.
 |---|---|---|---|---|---|---|
 | A1 | Greeting with first name | `?name=` in URL | Server looks up the visit by opaque token and passes **first name only** | Apps Script `lookup` | Tested (mock); Untested-live | PII is removed from the URL (R1) |
 | A2 | Founder line | constant | `FOUNDER_LINE_ENABLED`, `FOUNDER_NAME`; translated ×4 | env | Tested | Same text, now configurable |
-| A3 | NPS 0–10 with anchors | emoji buttons, red/amber/green | Bespoke scale: one parametric line face per score, equal visual weight, anchors kept, numbers always visible | — | Tested (unit + screenshots 320–1440) | Neutral styling avoids steering the answer. Meaning no longer relies on emoji or colour (R11) |
+| A3 | NPS 0–10 with anchors | emoji buttons, red/amber/green | Same look: original emoji per score with red/amber/green number badges (badge colours deepened slightly for contrast); anchors kept; emoji are hidden from screen readers and every button has a text label | — | Tested (screenshots 320–1440) | Restored to the original look at the owner's request |
 | A4 | Score captured immediately | `no-cors` POST | `POST /api/feedback/score` → signed `score` action; real acknowledgement; a changed score is re-sent (versioned) | Apps Script | Tested (mock + unit); Untested-live | Fixes R2 and R6 |
 | A5–A8 | Segment branching and question order | `skip()` | `src/lib/questionnaire/engine.ts`: `questionPath()` gives the identical order | — | Tested (questionnaire.test.ts) | **Unchanged** |
 | A9 | Note per segment, optional, Skip & submit | textarea | Same wording. "Skip & submit" appears only once something is typed, and the primary button always reads "Submit feedback" | — | Tested | Clearer action labels |
 | A10 | Testimonial consent | **pre-ticked** | **Unticked**, enabled only once a note is typed; scope stored in "Consent Scope" | — | Tested | R5: opt-in consent |
 | A11 | Back + progress | stack; "n of 6" | Back with a stale-answer purge (`pruneAnswers`); progress shows the honest range "1 / 5–6" until the branch is known | — | Tested | R6 |
-| A12 | Auto-advance | 380 ms | Tap → 140 ms exit, 220–400 ms enter; a "Continue" button appears when revisiting an answered question; reduced motion respected | — | Tested (screenshots) | Motion system per brief |
+| A12 | Auto-advance | 380 ms | ~260 ms after a tap, then the original 320 ms slide-in; a "Continue" link appears when revisiting an answered question; reduced motion respected | — | Tested (screenshots) | Motion system per brief |
 | A13 | Executive from URL, validated against a list | `?exec=` + `EXECUTIVES` | Executive is read **from the sheet row** server-side; URL `exec` is ignored and stripped | Apps Script | Tested (schema rejects `exec`) | Prevents tampering; no staff list in the browser |
 | A14 | Google Form submission | browser `no-cors` POST | **Server-side mirror** after the response (`after()`), the same entries and formats (`legacyFormFields`); status recorded in "Form Mirror" | Google Form | Unit-tested format; **Untested-live** | Preserves the answers sheet (REFERENCE_AUDIT §6) |
 | A15 | Pipe summary to "Customer Remarks" | client string | `legacySummary()`, byte-identical format, built server-side from pruned answers | — | Tested | Unchanged format; also writes structured columns |
@@ -48,11 +48,13 @@ IDs refer to `docs/REFERENCE_AUDIT.md`.
 | — | Formula injection | `safeText_()` on every free-text cell; CSV export uses `safeCell()` | Tested (CSV) | G6, R13 |
 | — | — | `dashboard` action (canonical rows, tokens never returned), `callback` action with audit log, `mirror` status | Untested-live | New |
 
+## Visual design
+
+The customer page follows the original page's look at the owner's request: grey top strip, MK JEWELS wordmark with the black strip, "RATE YOUR *Experience*" (Playfair + Italianno), grey question card, emoji scales and tiles, and the "Thank *You*" screen. Additions: a language switcher in the top strip, a privacy note in the footer, and visible keyboard focus.
+
 ## Not carried over (with reason)
 
 | Item | Reason |
 |---|---|
-| Emoji throughout | Brand and brief (anti-"AI slop"); replaced by line icons |
 | `maximum-scale=1` | Blocks zoom (WCAG 1.4.4) |
-| Italianno script font | Thank-you title now uses Playfair italic; one fewer font |
 | Staff names list in the browser | Executive comes from the sheet row |

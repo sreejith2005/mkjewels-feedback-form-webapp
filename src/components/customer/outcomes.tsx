@@ -4,10 +4,8 @@ import { useEffect, useRef } from "react";
 import { format, type Dictionary } from "@/lib/i18n";
 import type { Segment } from "@/lib/questionnaire/definition";
 import type { PublicConfig } from "@/config/business";
-import { DiamondMark } from "./chrome";
-import { ExternalArrow } from "./icons";
-import s from "./app.module.css";
-import q from "./question.module.css";
+import { THANKS_EMOJI } from "./emoji";
+import s from "./classic.module.css";
 
 export type CustomerConfig = PublicConfig & { reviewUrl: string | null };
 
@@ -62,39 +60,42 @@ export function Completion({
   })();
 
   return (
-    <section className={s.outcome} data-segment={segment} aria-labelledby="outcome-title">
-      <DiamondMark calm={segment === "detractor"} />
-      <h1 id="outcome-title" className={s.outcomeTitle} tabIndex={-1} ref={heading}>
-        <span>{t.thanks.titleA}</span> <em>{t.thanks.titleB}</em>
+    <section className={`${s.thanks} ${s.slide}`} data-segment={segment} aria-labelledby="outcome-title">
+      <div className={s.big} aria-hidden="true">
+        {THANKS_EMOJI[segment]}
+      </div>
+      <h1 id="outcome-title" className={s.thanksTitle} tabIndex={-1} ref={heading}>
+        <span className={s.serif}>{t.thanks.titleA}</span> <span className={s.script}>{t.thanks.titleB}</span>
       </h1>
-      <p className={s.outcomeText}>{message}</p>
-      <p className={s.rating}>{format(t.thanks.rating, { score })}</p>
+      <p>{message}</p>
+      <span className={s.score}>{format(t.thanks.rating, { score })}</span>
 
       {(config.offerEnabled || referral || config.reviewUrl) && (
         <div className={s.extras}>
           {config.offerEnabled && (
-            <div className={s.offer}>
-              <p className={s.offerTitle}>{t.thanks.offerTitle}</p>
-              <p>{t.thanks.offer}</p>
-            </div>
-          )}
-          {referral && (
-            <div className={s.extraBlock}>
-              <a className={q.primary} href={referral} target="_blank" rel="noopener noreferrer">
-                {t.thanks.referralCta}
-                <span className="visually-hidden"> {t.a11y.externalLink}</span>
-              </a>
-              {config.referralOfferEnabled && <p className={s.small}>{format(t.thanks.referralOfferNote, { offer: t.thanks.referralOffer })}</p>}
+            <div className={s.gift}>
+              <b>🎁 {t.thanks.offerTitle}</b>
+              <br />
+              {t.thanks.offer}
             </div>
           )}
           {config.reviewUrl && (
-            <div className={s.extraBlock}>
-              <a className={s.textLink} href={config.reviewUrl} target="_blank" rel="noopener noreferrer">
-                {t.thanks.reviewCta} <ExternalArrow />
+            <>
+              <a className={s.btn} href={config.reviewUrl} target="_blank" rel="noopener noreferrer">
+                ⭐ {t.thanks.reviewCta}
                 <span className="visually-hidden"> {t.a11y.externalLink}</span>
               </a>
-              <p className={s.small}>{t.thanks.reviewNote}</p>
-            </div>
+              <p className={s.smallNote}>{t.thanks.reviewNote}</p>
+            </>
+          )}
+          {referral && (
+            <>
+              <a className={`${s.btn} ${s.ghost}`} href={referral} target="_blank" rel="noopener noreferrer">
+                💬 {t.thanks.referralCta}
+                <span className="visually-hidden"> {t.a11y.externalLink}</span>
+              </a>
+              {config.referralOfferEnabled && <p className={s.smallNote}>{format(t.thanks.referralOfferNote, { offer: t.thanks.referralOffer })}</p>}
+            </>
           )}
         </div>
       )}
@@ -121,25 +122,20 @@ export function StatusPanel({
 }) {
   const heading = useFocusOnMount<HTMLHeadingElement>();
   return (
-    <section className={s.status} data-tone={tone} aria-labelledby="status-title" role={tone === "error" ? "alert" : undefined}>
-      <span className={s.statusRule} aria-hidden="true" />
-      <h1 id="status-title" className={s.statusTitle} tabIndex={-1} ref={heading}>
+    <section className={`${s.status} ${s.slide}`} data-tone={tone} aria-labelledby="status-title" role={tone === "error" ? "alert" : undefined}>
+      <h1 id="status-title" tabIndex={-1} ref={heading}>
         {title}
       </h1>
-      <p className={s.statusBody}>{body}</p>
-      {(action || siteLink) && (
-        <div className={q.actions}>
-          {action && (
-            <button type="button" className={q.primary} onClick={action.onClick} disabled={action.busy}>
-              {action.label}
-            </button>
-          )}
-          {siteLink && (
-            <a className={s.textLink} href={siteLink} rel="noopener noreferrer">
-              {t.thanks.visitSite}
-            </a>
-          )}
-        </div>
+      <p>{body}</p>
+      {action && (
+        <button type="button" className={s.btn} onClick={action.onClick} disabled={action.busy}>
+          {action.label}
+        </button>
+      )}
+      {siteLink && (
+        <a className={s.link} href={siteLink} rel="noopener noreferrer">
+          {t.thanks.visitSite}
+        </a>
       )}
     </section>
   );
@@ -147,9 +143,8 @@ export function StatusPanel({
 
 export function Submitting({ t }: { t: Dictionary }) {
   return (
-    <div className={s.submitting} role="status" aria-live="polite">
-      <span className={s.loaderLine} aria-hidden="true" />
-      <p>{t.status.submitting}</p>
+    <div className={`${s.submitting} ${s.slide}`} role="status" aria-live="polite">
+      {t.status.submitting}
     </div>
   );
 }
