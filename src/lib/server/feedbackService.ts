@@ -1,6 +1,7 @@
 import "server-only";
 import { after } from "next/server";
 import { scoreRequestSchema, submitRequestSchema, type ApiStatus } from "@/lib/feedback/schema";
+import { cleanCustomer } from "@/lib/feedback/customer";
 import { type StructuredFields, type Target, UpstreamError } from "@/lib/feedback/types";
 import type { Lang } from "@/lib/i18n";
 import { type Answers, legacyLabel, segmentOf } from "@/lib/questionnaire/definition";
@@ -38,8 +39,8 @@ export function structuredFields(a: Answers, lang: Lang): StructuredFields {
   };
 }
 
-function toTarget(v: { token?: string; submissionId?: string }): Target {
-  return v.token ? { kind: "token", token: v.token } : { kind: "walkin", submissionId: v.submissionId! };
+function toTarget(v: { submissionId: string; ref?: string; customer: Record<string, string> }): Target {
+  return { submissionId: v.submissionId, ref: v.ref ?? null, customer: cleanCustomer(v.customer, getEnv().executives) };
 }
 
 function failure(err: unknown, op: string): ServiceResult {
@@ -57,9 +58,8 @@ export async function processScore(raw: unknown): Promise<ServiceResult> {
   if (!parsed.success) return res("invalid", 400);
   const { score, seq, lang } = parsed.data;
   try {
-    if (parsed.data.submissionId && !getEnv().walkInEnabled) return res("forbidden", 403);
     const out = await getRepository().recordScore({ target: toTarget(parsed.data), score, seq, lang });
-    return res(out.status, out.status === "not_found" ? 404 : out.status === "expired" ? 410 : 200);
+    return res(out.status);
   } catch (err) {
     return failure(err, "score");
   }
@@ -75,7 +75,6 @@ export async function processSubmit(raw: unknown): Promise<ServiceResult> {
 
   try {
     const env = getEnv();
-    if (parsed.data.submissionId && !env.walkInEnabled) return res("forbidden", 403);
     const target = toTarget(parsed.data);
     const repo = getRepository();
     const legacy = legacySheetFields("", answers);
@@ -84,28 +83,24 @@ export async function processSubmit(raw: unknown): Promise<ServiceResult> {
       target,
       seq,
       lang,
-      answers,
       structured: structuredFields(answers, lang),
       legacy: legacyNoRef,
       mirror: env.formMirror.enabled,
     });
 
-    if (out.status === "completed" && out.firstCompletion && env.formMirror.enabled && out.mirrorContext) {
-      const ctx = out.mirrorContext;
-      // Runs after the customer already has their confirmation.
+    if (out.status === "completed" && out.firstCompletion && env.formMirror.enabled) {
+      const c = target.customer;
+      // Optional copy to the Google Form; runs after the customer already has their confirmation.
       after(async () => {
-        const status = await mirrorToGoogleForm(
-          legacyFormFields(answers, { ref: target.kind === "token" ? ctx.ref : undefined, name: ctx.name, phone: ctx.phone, exec: ctx.exec }),
-        );
+        const status = await mirrorToGoogleForm(legacyFormFields(answers, { ref: target.ref ?? undefined, name: c.name, phone: c.phone, exec: c.exec }));
         try {
-          await repo.recordMirror(ctx.ref, status);
+          await repo.recordMirror(out.ref, status);
         } catch (err) {
           log.error("form_mirror.record_failed", (err as Error).message);
         }
       });
     }
-    if (out.status === "completed") return res("completed");
-    return res(out.status, out.status === "not_found" ? 404 : out.status === "expired" ? 410 : 200);
+    return res(out.status);
   } catch (err) {
     return failure(err, "submit");
   }

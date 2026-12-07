@@ -2,7 +2,9 @@ import type { ApiStatus } from "@/lib/feedback/schema";
 import type { Answers } from "@/lib/questionnaire/definition";
 import type { Lang } from "@/lib/i18n";
 
-export type Identity = { token: string } | { submissionId: string };
+import type { Customer } from "@/lib/feedback/types";
+
+export type Identity = { submissionId: string; ref?: string; customer: Customer };
 export type ClientStatus = ApiStatus | "offline";
 
 async function post(path: string, body: unknown): Promise<ClientStatus> {

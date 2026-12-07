@@ -1,11 +1,10 @@
 # MK Jewels — Customer Experience Platform
 
-A mobile-first customer feedback page (NPS 0–10 with branching follow-up questions, in English, Hindi, Gujarati and Marathi) and a private management dashboard, built with Next.js 16 for Vercel. Google Sheets and Apps Script remain the system of record.
+A mobile-first customer feedback page (NPS 0–10 with branching follow-up questions, in English, Hindi, Gujarati and Marathi) and a private management dashboard, built with Next.js 16 for Vercel. Responses are stored in a Google Sheet by a small Apps Script (`apps-script/Code.gs`) that creates its own tabs and sends nothing to anyone.
 
 | Path | What it is |
 |---|---|
-| `/?t=<token>` | Personalised feedback link (sent on WhatsApp by Apps Script) |
-| `/` | Walk-in feedback (no link) |
+| `/?name=…&phone=…&exec=…&t=…` | Feedback link, same format as the original page (all parameters optional) |
 | `/manage` | Management dashboard (Google sign-in, allowlist) |
 
 ## Quick start (local, demo data)
@@ -16,7 +15,7 @@ cp .env.example .env.local     # DATA_SOURCE=mock; add SESSION_SECRET and DEV_AU
 npm run dev
 ```
 
-Demo links: `/?t=demo-welcome`, `/?t=demo-partial`, `/?t=demo-complete`, `/?t=demo-expired`. All demo data is synthetic and labelled as such.
+Try `/?name=Priya&phone=9876543210&exec=Asha&t=DEMO1`. All demo data is synthetic.
 
 ```bash
 npm run check    # typecheck + lint + tests
@@ -25,7 +24,7 @@ npm run build
 
 ## Deploying
 
-See **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**. It covers the Apps Script upgrade (`apps-script/Code.gs`), Google sign-in, Vercel setup, production checks and rollback. Business decisions to confirm before go-live are listed in [docs/DECISIONS.md](docs/DECISIONS.md).
+See **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**: new Google Sheet + Apps Script (paste, set the secret, deploy), Google sign-in, Vercel variables, a test checklist and troubleshooting. Business decisions to confirm before go-live are listed in [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## Documentation
 
@@ -36,7 +35,7 @@ See **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**. It covers the Apps Script upgr
 
 ## Status
 
-Tested with automated tests and against the in-memory demo backend. **Not yet tested against the live Google Sheet, Apps Script, Google Form, Google OAuth or DoubleTick.** Run the staging checklist in DEPLOYMENT.md §12 before production.
+Tested with automated tests, the in-memory demo backend, and `apps-script/Code.gs` run against simulated Google services. **Not yet tested against a live Google Sheet, Apps Script deployment or Google OAuth.** Run the checklist in DEPLOYMENT.md §6 before sending links.
 
 Measured locally (production build, demo data, 390 px phone emulation; not Lighthouse, not a real network):
 - First contentful paint: ~0.75 s unthrottled, ~1.0 s on simulated slow 4G with 4× slower CPU.

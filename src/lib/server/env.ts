@@ -25,7 +25,8 @@ export interface ServerEnv {
   appsScriptSecret: string;
   appBaseUrl: string;
   formMirror: { enabled: boolean; actionUrl: string; entries: Record<string, string> };
-  walkInEnabled: boolean;
+  /** Optional staff list (EXECUTIVES, comma-separated). When set, unknown executive names from links are dropped. */
+  executives: string[];
   auth: {
     sessionSecret: string;
     googleClientId: string;
@@ -83,7 +84,7 @@ export function getEnv(): ServerEnv {
   const devEmail = (e.DEV_AUTH_EMAIL ?? "").trim().toLowerCase() || null;
   if (devEmail && isProduction) throw new ConfigError("DEV_AUTH_EMAIL must not be set in production.");
 
-  const formEnabled = dataSource === "apps-script" && bool(e.GOOGLE_FORM_MIRROR, true);
+  const formEnabled = dataSource === "apps-script" && bool(e.GOOGLE_FORM_MIRROR, false);
   let entries = ORIGINAL_FORM_ENTRIES;
   if (e.GOOGLE_FORM_ENTRIES?.trim()) {
     try {
@@ -101,7 +102,7 @@ export function getEnv(): ServerEnv {
     appsScriptSecret,
     appBaseUrl: (e.APP_BASE_URL ?? "").replace(/\/$/, ""),
     formMirror: { enabled: formEnabled, actionUrl: (e.GOOGLE_FORM_ACTION_URL ?? "").trim() || ORIGINAL_FORM_ACTION, entries },
-    walkInEnabled: bool(e.WALKIN_ENABLED, true),
+    executives: (e.EXECUTIVES ?? "").split(",").map((x) => x.trim()).filter(Boolean),
     auth: {
       sessionSecret: e.SESSION_SECRET ?? "",
       googleClientId: e.GOOGLE_OAUTH_CLIENT_ID ?? "",

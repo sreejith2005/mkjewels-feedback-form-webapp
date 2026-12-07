@@ -3,7 +3,7 @@ import type { Answers, QuestionId } from "@/lib/questionnaire/definition";
 /**
  * In-progress answers kept in localStorage so a refresh, a closed tab or a lost
  * connection never loses work. This is convenience only — duplicate protection
- * lives on the server. No name or phone number is ever stored; the token is
+ * lives on the server. No name or phone number is stored; the reference is
  * hashed for the key. Cleared as soon as the submission is acknowledged.
  */
 export interface Draft {
@@ -24,7 +24,35 @@ function hash(s: string): string {
   return (h >>> 0).toString(36);
 }
 
-export const draftKey = (token: string | null) => PREFIX + (token ? hash(token) : "walkin");
+export const draftKey = (ref: string | null) => PREFIX + (ref ? hash(ref) : "visit");
+
+/** Like the original page: remembers a finished response per reference so reopening the link shows the thank-you. */
+const DONE = "mk_fb_";
+export function loadDone(ref: string | null): number | null {
+  if (!ref) return null;
+  try {
+    const v = localStorage.getItem(DONE + ref);
+    return v === null ? null : Number(v);
+  } catch {
+    return null;
+  }
+}
+export function saveDone(ref: string | null, score: number) {
+  try {
+    if (ref) localStorage.setItem(DONE + ref, String(score));
+  } catch {
+    /* ignore */
+  }
+}
+export function clearAllDone() {
+  try {
+    Object.keys(localStorage)
+      .filter((k) => k.startsWith(DONE))
+      .forEach((k) => localStorage.removeItem(k));
+  } catch {
+    /* ignore */
+  }
+}
 
 export function loadDraft(key: string): Draft | null {
   try {

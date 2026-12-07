@@ -5,22 +5,23 @@ import { dict, format, LANG_COOKIE, type Lang } from "@/lib/i18n";
 import { type Answers, type QuestionId, type ChoiceQuestionId, segmentOf } from "@/lib/questionnaire/definition";
 import { applyAnswer, nextQuestion, progressFor, pruneAnswers, questionPath } from "@/lib/questionnaire/engine";
 import { nextSeq, sendScore, sendSubmission, type ClientStatus, type Identity } from "@/lib/customer/api";
-import { clearDraft, draftKey, loadDraft, saveDraft } from "@/lib/customer/draft";
-import type { VisitSession } from "@/lib/feedback/types";
+import { clearAllDone, clearDraft, draftKey, loadDone, loadDraft, saveDone, saveDraft } from "@/lib/customer/draft";
+import { firstNameOf } from "@/lib/feedback/customer";
+import type { Customer } from "@/lib/feedback/types";
 import { ChoiceList, CourtesyScale, NpsScale, RemarksStep } from "./controls";
-import { LanguageMenu, PrivacyNote, ProgressBar } from "./chrome";
+import { LanguageMenu, ProgressBar } from "./chrome";
 import { Completion, StatusPanel, Submitting, type CustomerConfig } from "./outcomes";
 import s from "./classic.module.css";
 
-export type EntryMode = "token" | "walkin" | "invalid" | "expired" | "unavailable";
-
 interface Props {
-  mode: EntryMode;
-  token: string | null;
-  visit: VisitSession | null;
+  /** Details from the link (?name=&phone=&exec=&store=), already cleaned. */
+  customer: Customer;
+  /** Reference from the link (?t=), if any. */
+  refId: string | null;
+  /** ?reset=1 clears the "already done" memory on this device (as in the original). */
+  reset: boolean;
   config: CustomerConfig;
   initialLang: Lang;
-  playIntro: boolean;
 }
 
 type Phase =
@@ -28,9 +29,6 @@ type Phase =
   | { kind: "submitting" }
   | { kind: "done"; score: number; callback: boolean }
   | { kind: "already" }
-  | { kind: "invalid" }
-  | { kind: "expired" }
-  | { kind: "unavailable" } // could not load the visit
   | { kind: "submitFailed"; reason: "offline" | "unavailable" | "failed" };
 
 const SELECT_FEEDBACK_MS = 260; // the original advanced ~380 ms after a tap
@@ -50,30 +48,21 @@ function newSubmissionId(): string {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
 
-export default function FeedbackApp({ mode, token, visit, config, initialLang, playIntro: _playIntro }: Props) {
+export default function FeedbackApp({ customer, refId, reset, config, initialLang }: Props) {
   const [lang, setLang] = useState<Lang>(initialLang);
   const t = dict(lang);
 
-  const initialPhase: Phase =
-    mode === "invalid"
-      ? { kind: "invalid" }
-      : mode === "expired"
-        ? { kind: "expired" }
-        : mode === "unavailable"
-          ? { kind: "unavailable" }
-          : visit?.state === "completed"
-            ? { kind: "already" }
-            : { kind: "questions" };
+  const initialPhase: Phase = { kind: "questions" };
 
   const [phase, setPhase] = useState<Phase>(initialPhase);
-  const [answers, setAnswers] = useState<Answers>(() => (visit?.score != null ? { nps: visit.score } : {}));
+  const [answers, setAnswers] = useState<Answers>({});
   const [current, setCurrent] = useState<QuestionId>("nps");
   const [history, setHistory] = useState<QuestionId[]>([]);
   const [direction, setDirection] = useState<"fwd" | "back">("fwd");
   const [leaving, setLeaving] = useState(false);
   const [restored, setRestored] = useState(false);
 
-  const seqRef = useRef<number>(visit?.version ?? 0);
+  const seqRef = useRef<number>(0);
   const submissionIdRef = useRef<string | null>(null);
   const lockRef = useRef(false); // blocks double taps and taps during a transition
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -81,42 +70,30 @@ export default function FeedbackApp({ mode, token, visit, config, initialLang, p
   const movedRef = useRef(false);
   const headingId = useId();
 
-  const key = useMemo(() => draftKey(token), [token]);
+  const key = useMemo(() => draftKey(refId), [refId]);
   const identity = useCallback((): Identity => {
-    if (token) return { token };
     if (!submissionIdRef.current) submissionIdRef.current = newSubmissionId();
-    return { submissionId: submissionIdRef.current };
-  }, [token]);
+    return { submissionId: submissionIdRef.current, ...(refId ? { ref: refId } : {}), customer };
+  }, [refId, customer]);
 
-  /* ---- mount: strip personal data from the address bar, restore any draft, remember the intro */
+  /* ---- mount: "already done" memory (original behaviour), then restore any unfinished draft */
   useEffect(() => {
-    try {
-      const url = new URL(window.location.href);
-      const personal = ["name", "phone", "exec", "reset"].some((p) => url.searchParams.has(p));
-      if (personal) {
-        const clean = new URL(url.pathname, url.origin);
-        if (token) clean.searchParams.set("t", token);
-        window.history.replaceState(null, "", clean.toString());
-      }
-    } catch {
-      /* ignore */
+    if (reset) clearAllDone();
+    const done = reset ? null : loadDone(refId);
+    if (done !== null && Number.isInteger(done) && done >= 0 && done <= 10) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time restore from localStorage after hydration
+      setPhase({ kind: "done", score: done, callback: false });
+      setRestored(true);
+      return;
     }
-    document.cookie = "mk_seen=1; Max-Age=31536000; Path=/; SameSite=Lax";
-
-    if (initialPhase.kind === "questions") {
-      const d = loadDraft(key);
-      if (d) {
-        // A score recorded elsewhere (another device) is newer than this draft only if its version is higher.
-        const serverScoreNewer = visit?.score != null && (visit.version ?? 0) > d.seq;
-        const merged = serverScoreNewer ? applyAnswer(d.answers, "nps", visit!.score!) : d.answers;
-        const path = questionPath(merged);
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time restore from localStorage after hydration
-        setAnswers(merged);
-        setCurrent(path.includes(d.current) ? d.current : "nps");
-        setHistory(d.history.filter((h) => path.includes(h)));
-        seqRef.current = Math.max(seqRef.current, d.seq);
-        if (d.submissionId) submissionIdRef.current = d.submissionId;
-      }
+    const d = loadDraft(key);
+    if (d) {
+      const path = questionPath(d.answers);
+      setAnswers(d.answers);
+      setCurrent(path.includes(d.current) ? d.current : "nps");
+      setHistory(d.history.filter((h) => path.includes(h)));
+      seqRef.current = Math.max(seqRef.current, d.seq);
+      if (d.submissionId) submissionIdRef.current = d.submissionId;
     }
     setRestored(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -167,8 +144,6 @@ export default function FeedbackApp({ mode, token, visit, config, initialLang, p
   /* ---- immediate score capture */
   const handleScoreStatus = (st: ClientStatus) => {
     if (st === "already_submitted") setPhase({ kind: "already" });
-    else if (st === "not_found") setPhase({ kind: "invalid" });
-    else if (st === "expired") setPhase({ kind: "expired" });
     // saved / stale: fine. offline / unavailable: the final submission carries the score anyway.
   };
 
@@ -219,17 +194,16 @@ export default function FeedbackApp({ mode, token, visit, config, initialLang, p
       const st = await sendSubmission(identity(), clean, seqRef.current, lang);
       if (st === "completed") {
         clearDraft(key);
+        saveDone(refId, clean.nps!);
         setPhase({ kind: "done", score: clean.nps!, callback: clean.callback === "yes" });
       } else if (st === "already_submitted") {
         clearDraft(key);
         setPhase({ kind: "already" });
-      } else if (st === "not_found") setPhase({ kind: "invalid" });
-      else if (st === "expired") setPhase({ kind: "expired" });
-      else if (st === "offline") setPhase({ kind: "submitFailed", reason: "offline" });
+      } else if (st === "offline") setPhase({ kind: "submitFailed", reason: "offline" });
       else if (st === "unavailable" || st === "rate_limited") setPhase({ kind: "submitFailed", reason: "unavailable" });
       else setPhase({ kind: "submitFailed", reason: "failed" });
     },
-    [identity, key, lang],
+    [identity, key, lang, refId],
   );
 
   // Retry automatically when the connection comes back.
@@ -244,7 +218,7 @@ export default function FeedbackApp({ mode, token, visit, config, initialLang, p
 
   const seg = segmentOf(answers.nps);
   const progress = progressFor(answers, current);
-  const firstName = visit?.firstName ?? null;
+  const firstName = firstNameOf(customer.name);
 
   const questionText = (id: QuestionId): string => {
     if (id === "note") return seg === "detractor" ? t.questions.noteDetractor : seg === "passive" ? t.questions.notePassive : t.questions.notePromoter;
@@ -292,7 +266,6 @@ export default function FeedbackApp({ mode, token, visit, config, initialLang, p
     );
   };
 
-  const siteLink = config.siteUrl;
   const inQuestions = phase.kind === "questions";
   let body: React.ReactNode;
   switch (phase.kind) {
@@ -314,21 +287,10 @@ export default function FeedbackApp({ mode, token, visit, config, initialLang, p
       );
       break;
     case "done":
-      body = <Completion score={phase.score} segment={segmentOf(phase.score)!} callback={phase.callback} walkIn={mode === "walkin"} firstName={firstName} config={config} t={t} />;
+      body = <Completion score={phase.score} segment={segmentOf(phase.score)!} callback={phase.callback} firstName={firstName} config={config} t={t} />;
       break;
     case "already":
-      body = <StatusPanel t={t} title={t.status.alreadyTitle} body={t.status.alreadyBody} siteLink={siteLink} />;
-      break;
-    case "invalid":
-      body = <StatusPanel t={t} title={t.status.invalidTitle} body={t.status.invalidBody} siteLink={siteLink} />;
-      break;
-    case "expired":
-      body = <StatusPanel t={t} title={t.status.expiredTitle} body={t.status.expiredBody} siteLink={siteLink} />;
-      break;
-    case "unavailable":
-      body = (
-        <StatusPanel t={t} tone="error" title={t.status.unavailableTitle} body={t.status.unavailableBody} action={{ label: t.actions.retry, onClick: () => window.location.reload() }} />
-      );
+      body = <StatusPanel t={t} title={t.status.alreadyTitle} body={t.status.alreadyBody} />;
       break;
     case "submitFailed": {
       const [title, text] =
@@ -372,7 +334,6 @@ export default function FeedbackApp({ mode, token, visit, config, initialLang, p
       </main>
 
       <footer className={s.footer}>
-        <PrivacyNote t={t} />
         <p>
           © {new Date().getFullYear()} {t.brand.footer.replace(/^MK Jewels/, "MK JEWELS")}
         </p>

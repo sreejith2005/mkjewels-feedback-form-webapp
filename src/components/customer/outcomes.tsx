@@ -23,7 +23,6 @@ export function Completion({
   score,
   segment,
   callback,
-  walkIn,
   firstName,
   config,
   t,
@@ -31,8 +30,6 @@ export function Completion({
   score: number;
   segment: Segment;
   callback: boolean;
-  /** Anonymous walk-in: no phone on record, so a call cannot be promised. */
-  walkIn?: boolean;
   firstName: string | null;
   config: CustomerConfig;
   t: Dictionary;
@@ -43,14 +40,15 @@ export function Completion({
       ? t.thanks.promoter
       : segment === "passive"
         ? t.thanks.passive
-        : callback && walkIn
-          ? t.thanks.detractorCallbackWalkin
-          : callback
+        : callback
           ? config.callbackHours
             ? format(t.thanks.detractorCallbackHours, { hours: config.callbackHours })
             : t.thanks.detractorCallback
           : t.thanks.detractor;
 
+  // As in the original page: the thank-you gift for 7 and above; review and referral for 9–10.
+  const showGift = config.offerEnabled && score >= 7;
+  const showReview = !!config.reviewUrl && score >= 9;
   const referral = (() => {
     if (segment !== "promoter" || !config.referralEnabled) return null;
     const text = config.referralOfferEnabled
@@ -70,23 +68,20 @@ export function Completion({
       <p>{message}</p>
       <span className={s.score}>{format(t.thanks.rating, { score })}</span>
 
-      {(config.offerEnabled || referral || config.reviewUrl) && (
+      {(showGift || referral || showReview) && (
         <div className={s.extras}>
-          {config.offerEnabled && (
+          {showGift && (
             <div className={s.gift}>
               <b>🎁 {t.thanks.offerTitle}</b>
               <br />
               {t.thanks.offer}
             </div>
           )}
-          {config.reviewUrl && (
-            <>
-              <a className={s.btn} href={config.reviewUrl} target="_blank" rel="noopener noreferrer">
-                ⭐ {t.thanks.reviewCta}
-                <span className="visually-hidden"> {t.a11y.externalLink}</span>
-              </a>
-              <p className={s.smallNote}>{t.thanks.reviewNote}</p>
-            </>
+          {showReview && (
+            <a className={s.btn} href={config.reviewUrl!} target="_blank" rel="noopener noreferrer">
+              ⭐ {t.thanks.reviewCta}
+              <span className="visually-hidden"> {t.a11y.externalLink}</span>
+            </a>
           )}
           {referral && (
             <>

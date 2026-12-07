@@ -2,7 +2,6 @@ import "server-only";
 import {
   type CallbackStatus,
   type FeedbackRepository,
-  type LookupResult,
   type MirrorStatus,
   type RawVisit,
   type ScoreInput,
@@ -10,17 +9,16 @@ import {
   type SubmitInput,
   type SubmitResult,
 } from "@/lib/feedback/types";
-import { buildDemoRows, DEMO_TOKENS } from "./mockData";
+import { buildDemoRows } from "./mockData";
 
 /**
  * LOCAL DEVELOPMENT ONLY. An in-memory stand-in for the Apps Script backend that
- * follows the same rules (versioned score writes, one completion per visit,
- * idempotent walk-ins). All data is synthetic and labelled as such in the UI.
+ * follows the same rules as apps-script/Code.gs (one row per ref or submission id,
+ * versioned score writes, one completion per row). All data is synthetic and labelled as such in the UI.
  * getEnv() refuses DATA_SOURCE=mock in production.
  */
 
 interface MockVisit extends RawVisit {
-  token?: string;
   version: number;
   submissionId?: string;
 }
@@ -41,63 +39,55 @@ const resultFor = (s: number) => (s <= 6 ? "Negative" : s <= 8 ? "Neutral" : "Po
 export class MockRepository implements FeedbackRepository {
   readonly kind = "mock" as const;
 
-  private find(target: ScoreInput["target"], create: boolean): MockVisit | null {
+  private find(target: ScoreInput["target"]): MockVisit {
     const s = state();
-    if (target.kind === "token") return s.visits.find((v) => v.token === target.token || (v.ref === target.token && v.ref.startsWith("MK"))) ?? null;
-    let v = s.visits.find((x) => x.kind === "walkin" && x.submissionId === target.submissionId) ?? null;
-    if (!v && create) {
-      v = { kind: "walkin", ref: "WALKIN-" + target.submissionId.slice(0, 8).toUpperCase(), submissionId: target.submissionId, version: 0, status: "Responded" };
+    let v = s.visits.find((x) => (target.ref ? x.ref === target.ref : x.submissionId === target.submissionId)) ?? null;
+    if (!v) {
+      const c = target.customer;
+      v = {
+        kind: "visit",
+        ref: target.ref ?? "W" + target.submissionId.replace(/-/g, "").slice(0, 9).toUpperCase(),
+        submissionId: target.submissionId,
+        version: 0,
+        name: c.name,
+        phone: c.phone,
+        exec: c.exec,
+        store: c.store,
+        status: "Partial",
+      };
       s.visits.push(v);
     }
     return v;
   }
 
-  async lookup(token: string): Promise<LookupResult> {
-    await tick();
-    if (token === DEMO_TOKENS.expired) return { status: "expired" };
-    const v = this.find({ kind: "token", token }, false);
-    if (!v) return { status: "not_found" };
-    const score = v.score === null || v.score === undefined || v.score === "" ? null : Number(v.score);
-    return {
-      status: "found",
-      visit: { firstName: (v.name ?? "").trim().split(/\s+/)[0] || null, store: v.store ?? null, state: v.completedAt ? "completed" : "open", score, version: v.version },
-    };
-  }
-
   async recordScore(input: ScoreInput): Promise<ScoreResult> {
     await tick();
-    if (input.target.kind === "token" && input.target.token === DEMO_TOKENS.expired) return { status: "expired" };
-    const v = this.find(input.target, true);
-    if (!v) return { status: "not_found" };
+    const v = this.find(input.target);
     if (v.completedAt) return { status: "already_submitted" };
     if (input.seq <= v.version) return { status: "stale" };
     v.version = input.seq;
     if (!v.ratedAt) v.ratedAt = new Date().toISOString();
     v.score = input.score;
     v.result = resultFor(input.score);
-    v.status = "Responded";
     v.language = input.lang;
-    if (v.result === "Negative" && !v.alert) v.alert = "Demo alert (not sent)";
     return { status: "saved" };
   }
 
   async submit(input: SubmitInput): Promise<SubmitResult> {
     await tick();
-    if (input.target.kind === "token" && input.target.token === DEMO_TOKENS.expired) return { status: "expired" };
-    const v = this.find(input.target, true);
-    if (!v) return { status: "not_found" };
+    const v = this.find(input.target);
     if (v.completedAt) return { status: "already_submitted" };
     const score = Number(input.legacy.score);
     v.version = Math.max(v.version, input.seq);
     if (!v.ratedAt) v.ratedAt = new Date().toISOString();
     v.score = score;
     v.result = resultFor(score);
-    v.status = "Responded";
+    v.status = "Completed";
     v.remarks = input.legacy.remarks;
     v.occasion = input.legacy.occasion;
     v.timing = input.legacy.timing;
     v.review = input.legacy.review;
-    v.callback = input.legacy.callback === "YES" ? "YES – callback requested" : "";
+    v.callback = input.legacy.callback === "YES" ? "YES" : "";
     const st = input.structured;
     Object.assign(v, {
       loved: st.loved, make10: st.make10, occasionAnswer: st.occasion, issue: st.issue, courtesy: st.courtesy, source: st.source,
@@ -106,7 +96,7 @@ export class MockRepository implements FeedbackRepository {
     if (input.legacy.callback === "YES") v.callbackStatus = "Pending";
     v.completedAt = new Date().toISOString();
     v.formMirror = input.mirror ? "PENDING" : "";
-    return { status: "completed", firstCompletion: true };
+    return { status: "completed", firstCompletion: true, ref: v.ref };
   }
 
   async recordMirror(ref: string, status: MirrorStatus) {
@@ -117,7 +107,7 @@ export class MockRepository implements FeedbackRepository {
   async dashboard() {
     await tick();
     // strip mock-only fields so the shape matches the Apps Script response
-    const rows: RawVisit[] = state().visits.map(({ token: _t, version: _v, submissionId: _s, ...rest }) => rest);
+    const rows: RawVisit[] = state().visits.map(({ version: _v, submissionId: _s, ...rest }) => rest);
     return { rows, fetchedAt: new Date().toISOString() };
   }
 

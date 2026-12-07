@@ -60,7 +60,7 @@ export default async function Callbacks({ searchParams }: { searchParams: Promis
                       <span className={s.muted}>{r.ref}</span>
                     </td>
                     <td>
-                      {r.name || <span className={s.muted}>Walk-in (no contact recorded)</span>}
+                      {r.name || <span className={s.muted}>No name in link</span>}
                       <br />
                       {tel ? <a href={tel}>{r.phone}</a> : <span className={s.muted}>{r.phone || "—"}</span>}
                     </td>
@@ -73,11 +73,7 @@ export default async function Callbacks({ searchParams }: { searchParams: Promis
                     <td>{optionLabel("issue", r.issue)}</td>
                     <td className={s.remark}>{r.note || <span className={s.muted}>—</span>}</td>
                     <td>
-                      {r.kind === "walkin" ? (
-                        <span className={s.muted}>No contact on record — customer was asked to give their number in store</span>
-                      ) : (
-                        <CallbackControl refId={r.ref} status={r.callbackStatus ?? "Pending"} canEdit={canEdit} />
-                      )}
+                      <CallbackControl refId={r.ref} status={r.callbackStatus ?? "Pending"} canEdit={canEdit} />
                     </td>
                     <td className={s.muted}>
                       {r.callbackUpdatedAt ? (

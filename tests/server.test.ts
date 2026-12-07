@@ -8,6 +8,7 @@ import { scoreRequestSchema, submitRequestSchema } from "@/lib/feedback/schema";
 import { signEnvelope, AppsScriptRepository } from "@/lib/server/appsScript";
 import { ConfigError, getEnv, parseAllowlist, resetEnvCache } from "@/lib/server/env";
 import { processScore, processSubmit } from "@/lib/server/feedbackService";
+import { cleanCustomer, cleanPhone } from "@/lib/feedback/customer";
 import { redact } from "@/lib/server/log";
 import { rateLimit } from "@/lib/server/rateLimit";
 
@@ -23,7 +24,9 @@ function setEnv(vars: Record<string, string | undefined>) {
 }
 const GOOD_URL = "https://script.google.com/macros/s/AKfycbTEST_123-abc/exec";
 const SECRET = "x".repeat(40);
-type MockVisit = { ref: string; submissionId?: string; loved?: string; source?: string; issue?: string };
+type MockVisit = { ref: string; submissionId?: string; name?: string; phone?: string; exec?: string; loved?: string; source?: string; issue?: string };
+const CUSTOMER = { name: "Test Customer", phone: "+91 98765 43210", exec: "Test Exec", store: "Bandra" };
+const visit = (extra: Record<string, unknown> = {}) => ({ submissionId: crypto.randomUUID(), customer: CUSTOMER, lang: "en", ...extra });
 const mockVisits = () => (globalThis as unknown as { __mkMock: { visits: MockVisit[] } }).__mkMock.visits;
 
 describe("environment validation", () => {
@@ -45,7 +48,7 @@ describe("environment validation", () => {
     setEnv({ NODE_ENV: "production", DATA_SOURCE: undefined, APPS_SCRIPT_URL: GOOD_URL, APPS_SCRIPT_SHARED_SECRET: "short" });
     expect(() => getEnv()).toThrow(/SECRET/);
     setEnv({ NODE_ENV: "production", DATA_SOURCE: undefined, APPS_SCRIPT_URL: GOOD_URL, APPS_SCRIPT_SHARED_SECRET: SECRET, DEV_AUTH_EMAIL: undefined });
-    expect(getEnv().formMirror.enabled).toBe(true);
+    expect(getEnv().formMirror.enabled).toBe(false); // Google Form copy is opt-in
   });
   it("refuses the development sign-in in production", () => {
     setEnv({ NODE_ENV: "production", DATA_SOURCE: undefined, APPS_SCRIPT_URL: GOOD_URL, APPS_SCRIPT_SHARED_SECRET: SECRET, DEV_AUTH_EMAIL: "a@b.co" });
@@ -69,27 +72,46 @@ describe("Apps Script envelope", () => {
   it("treats only a parsed {ok:true} as success", async () => {
     const mk = (body: string, status = 200) =>
       new AppsScriptRepository({ url: GOOD_URL, secret: SECRET, fetchImpl: (async () => new Response(body, { status })) as typeof fetch });
-    await expect(mk('{"ok":true,"data":{"status":"saved"}}').recordScore({ target: { kind: "token", token: "abcdefgh" }, score: 9, seq: 1, lang: "en" })).resolves.toEqual({
+    await expect(mk('{"ok":true,"data":{"status":"saved"}}').recordScore({ target: { submissionId: "x", ref: null, customer: { name: "", phone: "", exec: "", store: "" } }, score: 9, seq: 1, lang: "en" })).resolves.toEqual({
       status: "saved",
     });
-    await expect(mk("<html>Sign in</html>").lookup("abcdefgh")).rejects.toThrow(/non-JSON/);
-    await expect(mk('{"ok":false,"error":"unauthorised"}').lookup("abcdefgh")).rejects.toThrow(/signature/);
-    await expect(mk("oops", 500).lookup("abcdefgh")).rejects.toThrow(/HTTP 500/);
+    await expect(mk("<html>Sign in</html>").dashboard()).rejects.toThrow(/non-JSON/);
+    await expect(mk('{"ok":false,"error":"unauthorised"}').dashboard()).rejects.toThrow(/signature/);
+    await expect(mk("oops", 500).dashboard()).rejects.toThrow(/HTTP 500/);
   });
 });
 
 describe("request validation", () => {
-  const base = { seq: 1, lang: "en" };
-  it("rejects unknown fields (e.g. a tampered executive), bad tokens and two targets", () => {
-    expect(scoreRequestSchema.safeParse({ ...base, token: "abcdefgh", score: 9 }).success).toBe(true);
-    expect(scoreRequestSchema.safeParse({ ...base, token: "abcdefgh", score: 9, exec: "Someone" }).success).toBe(false);
-    expect(scoreRequestSchema.safeParse({ ...base, token: "<script>", score: 9 }).success).toBe(false);
-    expect(scoreRequestSchema.safeParse({ ...base, token: "abcdefgh", score: 11 }).success).toBe(false);
-    expect(scoreRequestSchema.safeParse({ ...base, token: "abcdefgh", submissionId: crypto.randomUUID(), score: 9 }).success).toBe(false);
+  const base = { seq: 1, lang: "en", submissionId: crypto.randomUUID(), customer: CUSTOMER };
+  it("accepts the link format and rejects unknown fields, bad refs and bad scores", () => {
+    expect(scoreRequestSchema.safeParse({ ...base, score: 9 }).success).toBe(true);
+    expect(scoreRequestSchema.safeParse({ ...base, ref: "MK1A2B3C4D", score: 9 }).success).toBe(true);
+    expect(scoreRequestSchema.safeParse({ ...base, score: 9, admin: true }).success).toBe(false);
+    expect(scoreRequestSchema.safeParse({ ...base, ref: "<script>", score: 9 }).success).toBe(false);
+    expect(scoreRequestSchema.safeParse({ ...base, score: 11 }).success).toBe(false);
+    expect(scoreRequestSchema.safeParse({ ...base, submissionId: "not-a-uuid", score: 9 }).success).toBe(false);
   });
   it("rejects option ids that do not exist and over-long notes", () => {
-    expect(submitRequestSchema.safeParse({ ...base, token: "abcdefgh", answers: { nps: 9, loved: "free-gold" } }).success).toBe(false);
-    expect(submitRequestSchema.safeParse({ ...base, token: "abcdefgh", answers: { nps: 9, note: "x".repeat(1001) } }).success).toBe(false);
+    expect(submitRequestSchema.safeParse({ ...base, answers: { nps: 9, loved: "free-gold" } }).success).toBe(false);
+    expect(submitRequestSchema.safeParse({ ...base, answers: { nps: 9, note: "x".repeat(1001) } }).success).toBe(false);
+  });
+});
+
+describe("customer details from the link", () => {
+  it("cleans name, phone and executive", () => {
+    expect(cleanPhone("+91 98765-43210")).toBe("9876543210");
+    expect(cleanPhone("09876543210")).toBe("9876543210");
+    expect(cleanPhone("12345")).toBe("");
+    expect(cleanCustomer({ name: "  Priya   <b>Shah</b> ", phone: "98765 43210", exec: "Asha", store: "Bandra" })).toEqual({
+      name: "Priya b Shah /b",
+      phone: "9876543210",
+      exec: "Asha",
+      store: "Bandra",
+    });
+  });
+  it("drops an executive that is not on the configured staff list (like the original page)", () => {
+    expect(cleanCustomer({ exec: "asha" }, ["Asha", "Ravi"]).exec).toBe("Asha");
+    expect(cleanCustomer({ exec: "Someone Else" }, ["Asha", "Ravi"]).exec).toBe("");
   });
 });
 
@@ -99,44 +121,38 @@ describe("feedback service (mock backend)", () => {
     (globalThis as { __mkMock?: unknown }).__mkMock = undefined;
   });
 
-  it("records a score immediately and ignores a late, older request", async () => {
-    expect((await processScore({ token: "demo-welcome", score: 4, seq: 200, lang: "en" })).body.status).toBe("saved");
-    expect((await processScore({ token: "demo-welcome", score: 10, seq: 100, lang: "en" })).body.status).toBe("stale");
+  it("creates the row on the first tap with the link details, and ignores a late older request", async () => {
+    const v = visit({ ref: "REF001" });
+    expect((await processScore({ ...v, score: 4, seq: 200 })).body.status).toBe("saved");
+    expect((await processScore({ ...v, score: 10, seq: 100 })).body.status).toBe("stale");
+    const row = mockVisits().find((x) => x.ref === "REF001")!;
+    expect(row).toMatchObject({ name: "Test Customer", phone: "9876543210", exec: "Test Exec" });
   });
   it("refuses an incomplete submission and strips answers from another branch", async () => {
-    expect((await processSubmit({ token: "demo-welcome", seq: 300, lang: "en", answers: { nps: 3 } })).http).toBe(422);
+    const v = visit({ ref: "REF002" });
+    expect((await processSubmit({ ...v, seq: 300, answers: { nps: 3 } })).http).toBe(422);
     const ok = await processSubmit({
-      token: "demo-welcome",
+      ...v,
       seq: 301,
-      lang: "en",
       answers: { nps: 3, issue: "waiting", courtesy: "fair", callback: "no", loved: "staff", source: "instagram", note: "" },
     });
     expect(ok.body.status).toBe("completed");
-    const row = mockVisits().find((v) => v.ref === "MKDEMO0001")!;
+    const row = mockVisits().find((x) => x.ref === "REF002")!;
     expect(row.issue).toBeTruthy();
     expect(row.loved ?? "").toBe("");
     expect(row.source ?? "").toBe("");
   });
-  it("accepts one completion per visit", async () => {
-    const body = { token: "demo-welcome", seq: 400, lang: "en", answers: { nps: 10, loved: "staff", occasion: "none", source: "friends_family" } };
-    expect((await processSubmit(body)).body.status).toBe("completed");
-    expect((await processSubmit({ ...body, seq: 401 })).body.status).toBe("already_submitted");
-    expect((await processScore({ token: "demo-welcome", score: 2, seq: 402, lang: "en" })).body.status).toBe("already_submitted");
+  it("accepts one completion per reference, even from another device", async () => {
+    const answers = { nps: 10, loved: "staff", occasion: "none", source: "friends_family" };
+    expect((await processSubmit({ ...visit({ ref: "REF003" }), seq: 400, answers })).body.status).toBe("completed");
+    expect((await processSubmit({ ...visit({ ref: "REF003" }), seq: 401, answers })).body.status).toBe("already_submitted");
+    expect((await processScore({ ...visit({ ref: "REF003" }), score: 2, seq: 402 })).body.status).toBe("already_submitted");
   });
-  it("is idempotent for walk-ins keyed by submission id", async () => {
-    const submissionId = crypto.randomUUID();
-    await processScore({ submissionId, score: 8, seq: 1, lang: "hi" });
-    await processScore({ submissionId, score: 9, seq: 2, lang: "hi" });
-    expect(mockVisits().filter((v) => v.submissionId === submissionId)).toHaveLength(1);
-  });
-  it("returns not_found for unknown tokens without leaking detail", async () => {
-    const r = await processScore({ token: "unknown-token-123", score: 5, seq: 1, lang: "en" });
-    expect(r.http).toBe(404);
-    expect(Object.keys(r.body)).toEqual(["status"]);
-  });
-  it("refuses walk-ins when they are disabled", async () => {
-    setEnv({ NODE_ENV: "test", DATA_SOURCE: "mock", WALKIN_ENABLED: "false" });
-    expect((await processScore({ submissionId: crypto.randomUUID(), score: 8, seq: 1, lang: "en" })).http).toBe(403);
+  it("keeps one row per browser submission when the link has no reference", async () => {
+    const v = visit();
+    await processScore({ ...v, score: 8, seq: 1 });
+    await processScore({ ...v, score: 9, seq: 2 });
+    expect(mockVisits().filter((x) => x.submissionId === v.submissionId)).toHaveLength(1);
   });
 });
 

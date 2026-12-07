@@ -96,7 +96,7 @@ export default async function Explorer({ searchParams }: { searchParams: Promise
                     <span className={s.muted}>{r.ref}</span>
                   </td>
                   <td className={s.num}>{r.score}</td>
-                  <td>{r.name || <span className={s.muted}>Walk-in</span>}</td>
+                  <td>{r.name || <span className={s.muted}>—</span>}</td>
                   <td>
                     {r.store || "—"}
                     <br />

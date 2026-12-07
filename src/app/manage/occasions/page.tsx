@@ -73,7 +73,7 @@ export default async function Occasions({ searchParams }: { searchParams: Promis
                     </td>
                     <td>{r.lead || "—"}</td>
                     <td>
-                      {r.name || <span className={s.muted}>Walk-in</span>}
+                      {r.name || <span className={s.muted}>—</span>}
                       <br />
                       {tel ? <a href={tel}>{r.phone}</a> : <span className={s.muted}>{r.phone || "—"}</span>}
                     </td>

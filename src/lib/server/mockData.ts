@@ -11,13 +11,6 @@ import { legacySheetFields, legacySummary } from "@/lib/questionnaire/engine";
  * dashboard shows a "Demonstration data" banner whenever it is in use.
  */
 
-export const DEMO_TOKENS = {
-  welcome: "demo-welcome",
-  partial: "demo-partial",
-  complete: "demo-complete",
-  expired: "demo-expired",
-} as const;
-
 function prng(seed: number) {
   let s = seed >>> 0;
   return () => {
@@ -111,10 +104,8 @@ export function buildDemoRows(now = Date.now()): RawVisit[] {
     rows.push(row);
   }
 
-  // Interactive demo links (local only)
-  const base = { kind: "visit" as const, exec: "Demo Executive A", store: "Bandra", sentAt: new Date(now - 3600000).toISOString() };
-  rows.push({ ...base, ref: "MKDEMO0001", name: "Priya Demo", phone: "90000 99001", status: "Link sent", token: DEMO_TOKENS.welcome, version: 0 } as RawVisit);
-  rows.push({ ...base, ref: "MKDEMO0002", name: "Rohan Demo", phone: "90000 99002", status: "Responded", score: 6, result: "Negative", ratedAt: new Date(now - 1800000).toISOString(), token: DEMO_TOKENS.partial, version: 1 } as RawVisit);
-  rows.push({ ...base, ref: "MKDEMO0003", name: "Meera Demo", phone: "90000 99003", status: "Responded", score: 10, result: "Positive", ratedAt: new Date(now - 1700000).toISOString(), completedAt: new Date(now - 1600000).toISOString(), token: DEMO_TOKENS.complete, version: 2 } as RawVisit);
-  return rows.map((r) => ({ version: 0, ...r }));
+  // The new sheet only has rows for people who tapped a score (no "link sent" rows).
+  return rows
+    .filter((r) => r.score !== undefined && r.score !== null && r.score !== "")
+    .map((r) => ({ version: 0, ...r, sentAt: null, status: r.completedAt || r.remarks ? "Completed" : "Partial" }));
 }

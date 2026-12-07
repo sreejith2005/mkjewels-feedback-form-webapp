@@ -52,7 +52,7 @@ try {
     const page = await ctx.newPage();
 
     if (want(`welcome-${sizeName}`)) {
-      await page.goto(`${BASE}/?t=demo-welcome`);
+      await page.goto(`${BASE}/?name=Priya%20Shah&phone=9876543210&exec=Demo%20Executive`);
       await page.evaluate(() => localStorage.clear());
       await page.reload();
       await page.waitForLoadState("networkidle");
@@ -60,7 +60,7 @@ try {
     }
 
     if (want(`promoter-${sizeName}`)) {
-      await page.goto(`${BASE}/?t=demo-welcome`);
+      await page.goto(`${BASE}/?name=Priya%20Shah&phone=9876543210&exec=Demo%20Executive`);
       await page.evaluate(() => localStorage.clear());
       await page.reload();
       await tapScore(page, 10);
@@ -99,7 +99,7 @@ try {
     const ctx = await browser.newContext({ viewport: sizes.m360, deviceScaleFactor: 2, reducedMotion: "reduce" });
     await ctx.addCookies([{ name: "mk_seen", value: "1", url: BASE }, { name: "mk_lang", value: lang, url: BASE }]);
     const page = await ctx.newPage();
-    await page.goto(`${BASE}/?t=demo-welcome`);
+    await page.goto(`${BASE}/?name=Priya%20Shah&phone=9876543210&exec=Demo%20Executive`);
     await page.evaluate(() => localStorage.clear());
     await page.reload();
     await shot(page, `20-lang-${lang}-nps`);
@@ -129,21 +129,13 @@ try {
       await page.waitForTimeout(1500);
       await shot(page, `09-promoter-done-${sizeName}`);
     }
-    if (want(`states-${sizeName}`)) {
-      await page.goto(`${BASE}/?t=demo-complete`);
-      await shot(page, `10-already-${sizeName}`);
-      await page.goto(`${BASE}/?t=not-a-real-token`);
-      await shot(page, `11-invalid-${sizeName}`);
-      await page.goto(`${BASE}/?t=demo-expired`);
-      await shot(page, `12-expired-${sizeName}`);
-    }
     await ctx.close();
   }
 
   if (want("intro")) {
     const ctx = await browser.newContext({ viewport: sizes.m390, deviceScaleFactor: 2 });
     const page = await ctx.newPage();
-    await page.goto(`${BASE}/?t=demo-welcome`);
+    await page.goto(`${BASE}/?name=Priya%20Shah&phone=9876543210&exec=Demo%20Executive`);
     await page.waitForTimeout(350);
     await shot(page, `00-intro-mid-m390`, false);
     await page.waitForTimeout(1200);

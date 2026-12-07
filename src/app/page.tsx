@@ -1,58 +1,36 @@
-import { cookies, headers } from "next/headers";
-import FeedbackApp, { type EntryMode } from "@/components/customer/FeedbackApp";
+import { cookies } from "next/headers";
+import FeedbackApp from "@/components/customer/FeedbackApp";
 import { publicConfig, reviewUrlFor } from "@/config/business";
-import { tokenSchema } from "@/lib/feedback/schema";
-import type { VisitSession } from "@/lib/feedback/types";
+import { cleanCustomer } from "@/lib/feedback/customer";
+import { refSchema } from "@/lib/feedback/schema";
 import { DEFAULT_LANG, LANG_COOKIE, isLang } from "@/lib/i18n";
 import { getEnv } from "@/lib/server/env";
-import { log } from "@/lib/server/log";
-import { clientIp, rateLimit } from "@/lib/server/rateLimit";
-import { getRepository } from "@/lib/server/repository";
 
 /**
- * Customer feedback entry.
- *   /?t=<token>   personalised link (opaque token, or a legacy "MK…" Feedback ID)
- *   /             walk-in feedback (non-personalised), when WALKIN_ENABLED
- * Legacy name/phone/exec parameters are ignored — the visit is resolved server-side
- * and the client strips them from the address bar.
+ * Customer feedback page — same link format as the original page:
+ *   /?name=<customer name>&phone=<mobile>&exec=<sales executive>&t=<reference>[&store=<branch>]
+ * Every parameter is optional. Nothing is looked up; the details are cleaned and
+ * sent with the response to the sheet.
  */
 export default async function FeedbackPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const params = await searchParams;
-  const jar = await cookies();
-  const h = await headers();
-  const cookieLang = jar.get(LANG_COOKIE)?.value;
+  const one = (k: string) => {
+    const v = params[k];
+    return typeof v === "string" ? v : Array.isArray(v) ? (v[0] ?? "") : "";
+  };
+  const cookieLang = (await cookies()).get(LANG_COOKIE)?.value;
   const lang = isLang(cookieLang) ? cookieLang : DEFAULT_LANG;
-  const playIntro = jar.get("mk_seen")?.value !== "1";
 
-  const rawToken = typeof params.t === "string" ? params.t.trim() : "";
-  let mode: EntryMode;
-  let token: string | null = null;
-  let visit: VisitSession | null = null;
-
+  let executives: string[] = [];
   try {
-    const env = getEnv();
-    if (!rawToken) {
-      mode = env.walkInEnabled ? "walkin" : "invalid";
-    } else if (!tokenSchema.safeParse(rawToken).success) {
-      mode = "invalid";
-    } else if (!rateLimit(`lookup:${clientIp(h)}`, 30, 60_000).ok) {
-      mode = "unavailable";
-    } else {
-      const found = await getRepository().lookup(rawToken);
-      if (found.status === "found") {
-        mode = "token";
-        token = rawToken;
-        visit = found.visit;
-      } else {
-        mode = found.status === "expired" ? "expired" : "invalid";
-      }
-    }
-  } catch (err) {
-    log.error("page.lookup_failed", (err as Error).message);
-    mode = "unavailable";
+    executives = getEnv().executives;
+  } catch {
+    /* configuration problems surface when the customer submits */
   }
+  const customer = cleanCustomer({ name: one("name"), phone: one("phone"), exec: one("exec"), store: one("store") }, executives);
+  const rawRef = one("t").trim();
+  const ref = refSchema.safeParse(rawRef).success ? rawRef : null;
+  const config = { ...publicConfig(), reviewUrl: reviewUrlFor(customer.store) };
 
-  const config = { ...publicConfig(), reviewUrl: reviewUrlFor(visit?.store) };
-
-  return <FeedbackApp key={token ?? mode} mode={mode} token={token} visit={visit} config={config} initialLang={lang} playIntro={playIntro} />;
+  return <FeedbackApp key={ref ?? "visit"} customer={customer} refId={ref} reset={one("reset") !== ""} config={config} initialLang={lang} />;
 }

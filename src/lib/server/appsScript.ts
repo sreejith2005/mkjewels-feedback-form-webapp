@@ -2,7 +2,6 @@ import "server-only";
 import { createHmac, randomUUID } from "node:crypto";
 import {
   type FeedbackRepository,
-  type LookupResult,
   type MirrorStatus,
   type RawVisit,
   type ScoreInput,
@@ -86,10 +85,6 @@ export class AppsScriptRepository implements FeedbackRepository {
     }
     log.error("apps_script.call_failed", { action, message: (lastErr as Error).message });
     throw lastErr;
-  }
-
-  lookup(token: string) {
-    return this.call<LookupResult>("lookup", { token });
   }
 
   recordScore(input: ScoreInput) {

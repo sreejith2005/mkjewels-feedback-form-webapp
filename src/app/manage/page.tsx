@@ -23,8 +23,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
       <section aria-label="Key figures" className={s.kpis}>
         <Kpi label="Net Promoter Score" value={npsText(st.nps)} sub={st.n ? `n = ${st.n} scores` : "No scores"} />
         <Kpi label="Average rating" value={st.avg === null ? "—" : st.avg.toFixed(1)} sub="out of 10" />
-        <Kpi label="Responses" value={String(o.responses)} sub={`${o.completed} completed · ${o.partial} partial${o.walkIns ? ` · ${o.walkIns} walk-in` : ""}`} />
-        <Kpi label="Response rate" value={pct(o.responseRate)} sub={o.requests ? `${o.responsesFromRequests} of ${o.requests} links sent` : "No links sent in period"} />
+        <Kpi label="Responses" value={String(o.responses)} sub={`${o.completed} completed · ${o.partial} score only`} />
         <Kpi label="Completion rate" value={pct(o.completionRate)} sub="of those who rated" />
         <Kpi label="Open callbacks" value={String(o.callbacksOpen)} sub="all dates · not yet resolved" tone={o.callbacksOpen ? "warn" : undefined} />
         <Kpi label="Upcoming occasions" value={String(o.upcomingOccasions)} sub="within their stated window" />
@@ -118,7 +117,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
           <h2>Branches</h2>
           <p>{o.hasStoreData ? `Branch comes from the sheet's "Store" column. Rows marked “small sample” have fewer than ${MIN_SAMPLE} scores.` : `No branch is recorded in the visit sheet, so branch analysis is unavailable. Add a "Store" column (DEPLOYMENT.md §3).`}</p>
         </div>
-        {o.hasStoreData && <GroupTable rows={o.byStore} kind="Branch" sp={sp} param="store" showRate />}
+        {o.hasStoreData && <GroupTable rows={o.byStore} kind="Branch" sp={sp} param="store" />}
       </section>
 
       <section className={s.section}>
@@ -132,7 +131,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
   );
 }
 
-function GroupTable({ rows, kind, sp, param, showRate }: { rows: GroupRow[]; kind: string; sp: SearchParams; param: string; showRate?: boolean }) {
+function GroupTable({ rows, kind, sp, param }: { rows: GroupRow[]; kind: string; sp: SearchParams; param: string }) {
   if (!rows.length) return <p className={s.empty}>No responses in this period.</p>;
   return (
     <div className={s.tableWrap}>
@@ -145,7 +144,6 @@ function GroupTable({ rows, kind, sp, param, showRate }: { rows: GroupRow[]; kin
             <th scope="col" className={s.num}>Avg</th>
             <th scope="col" className={s.num}>Promoters</th>
             <th scope="col" className={s.num}>Detractors</th>
-            {showRate && <th scope="col" className={s.num}>Response rate</th>}
             <th scope="col">Top praise</th>
             <th scope="col">Top issue</th>
             <th scope="col" className={s.num}>Callbacks</th>
@@ -163,7 +161,6 @@ function GroupTable({ rows, kind, sp, param, showRate }: { rows: GroupRow[]; kin
               <td className={s.num}>{r.stats.avg?.toFixed(1) ?? "—"}</td>
               <td className={s.num}>{r.stats.n ? pct(r.stats.promoters / r.stats.n) : "—"}</td>
               <td className={s.num}>{r.stats.n ? pct(r.stats.detractors / r.stats.n) : "—"}</td>
-              {showRate && <td className={s.num}>{pct(r.responseRate)}</td>}
               <td>{optionLabel("loved", r.topLoved)}</td>
               <td>{optionLabel("issue", r.topIssue)}</td>
               <td className={s.num}>{r.callbacks}</td>

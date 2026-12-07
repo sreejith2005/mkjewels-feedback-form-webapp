@@ -2,9 +2,19 @@ import { z } from "zod";
 import { LANGS } from "@/lib/i18n";
 import { NOTE_MAX_LENGTH, OPTIONS, type ChoiceQuestionId } from "@/lib/questionnaire/definition";
 
-/** Opaque tokens (new) are 22-char base64url; legacy Feedback IDs are "MK" + 8 hex. */
-export const tokenSchema = z.string().regex(/^[A-Za-z0-9_-]{8,64}$/);
+/** Reference from the link (?t=), e.g. a visit or bill number. Optional. */
+export const refSchema = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
 const submissionIdSchema = z.uuid();
+
+/** Customer details as they arrived in the link; cleaned again on the server. */
+export const customerSchema = z
+  .object({
+    name: z.string().max(120),
+    phone: z.string().max(24),
+    exec: z.string().max(120),
+    store: z.string().max(80),
+  })
+  .strict();
 
 const optionEnum = (q: ChoiceQuestionId) => z.enum(OPTIONS[q].map((o) => o.id) as [string, ...string[]]);
 
@@ -25,24 +35,17 @@ export const answersSchema = z
   .strict();
 
 const targetFields = {
-  token: tokenSchema.optional(),
-  submissionId: submissionIdSchema.optional(),
+  submissionId: submissionIdSchema,
+  ref: refSchema.optional(),
+  customer: customerSchema,
   /** Client-side monotonic sequence (ms timestamp based) — later writes win, late arrivals are ignored. */
   seq: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
   lang: z.enum(LANGS),
 };
 
-const exactlyOneTarget = (v: { token?: string; submissionId?: string }) => !!v.token !== !!v.submissionId;
+export const scoreRequestSchema = z.object({ ...targetFields, score: z.number().int().min(0).max(10) }).strict();
 
-export const scoreRequestSchema = z
-  .object({ ...targetFields, score: z.number().int().min(0).max(10) })
-  .strict()
-  .refine(exactlyOneTarget, "Provide exactly one of token or submissionId");
-
-export const submitRequestSchema = z
-  .object({ ...targetFields, answers: answersSchema })
-  .strict()
-  .refine(exactlyOneTarget, "Provide exactly one of token or submissionId");
+export const submitRequestSchema = z.object({ ...targetFields, answers: answersSchema }).strict();
 
 export type ScoreRequest = z.infer<typeof scoreRequestSchema>;
 export type SubmitRequest = z.infer<typeof submitRequestSchema>;

@@ -102,10 +102,6 @@ const en = {
     failedBody: "Nothing is lost — your answers are still here. Please try again in a moment.",
     unavailableTitle: "We're unable to connect right now",
     unavailableBody: "Please try again in a few minutes. Your answers are kept on this device.",
-    invalidTitle: "This link isn't quite right",
-    invalidBody: "We couldn't find the visit this feedback link belongs to. Please use the latest link from MK Jewels, or contact the store that sent it.",
-    expiredTitle: "This feedback link has expired",
-    expiredBody: "Thank you for thinking of us. If you'd still like to share feedback, please contact your MK Jewels store.",
     alreadyTitle: "Your feedback has been received",
     alreadyBody: "Thank you — we already have your response for this visit.",
     savingScore: "Saving your rating",
@@ -116,15 +112,13 @@ const en = {
     titleB: "You",
     promoter: "We're delighted you loved your experience! Customers like you are the heart of MK Jewels.", // ORIGINAL
     passive: "Thank you for your honest feedback. We'll work on making your next visit a perfect 10.", // ORIGINAL
-    detractor: "We're truly sorry we didn't meet your expectations. Thank you for telling us — your feedback has been recorded and will be reviewed by our team.",
+    detractor: "We're truly sorry we didn't meet your expectations. Your feedback has gone straight to our management.", // ORIGINAL
     detractorCallback: "We're truly sorry. Your request for a call has been recorded and shared with our store team.",
-    detractorCallbackHours: "We're truly sorry. Your request has been recorded — our store manager will call you within {hours} hours to make it right.",
-    detractorCallbackWalkin: "We're truly sorry. As this feedback was given without your contact details, please share your number with our store team so the manager can call you and make it right.",
+    detractorCallbackHours: "We're truly sorry. Our store manager will call you within {hours} hours to make it right.", // ORIGINAL (24 h by default)
     rating: "Your rating: {score} / 10", // ORIGINAL
     offerTitle: "A small thank-you",
     offer: "Show this message at any MK Jewels store for a FREE jewellery cleaning & polish.", // ORIGINAL (disabled by default)
-    reviewCta: "Write a review on Google",
-    reviewNote: "Optional. Honest reviews of every kind help others choose.",
+    reviewCta: "Share your experience on Google", // ORIGINAL
     referralCta: "Recommend us to a friend on WhatsApp",
     referralOfferNote: "Your friend gets {offer}.", // ORIGINAL
     referralOffer: "a special welcome gift on their first purchase", // ORIGINAL (configurable)

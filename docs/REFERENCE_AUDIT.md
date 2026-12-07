@@ -143,4 +143,4 @@ Colours were sampled from the official sheet and confirmed against mkjewels.in's
 
 ## 6. Google Form
 
-The Form's response sheet may feed existing reports, so the new app **keeps writing to it** (server-side, after the customer sees the confirmation) when `GOOGLE_FORM_MIRROR=true`, which is the default. The outcome is recorded per response in the new `Form Mirror` column (`OK` / `FAILED …` / `SKIPPED`). The dashboard counts failures. Switch the mirror off only after confirming nothing depends on that sheet.
+The new app writes every response to its own sheet (see `apps-script/Code.gs`), so the Form is no longer needed. An optional server-side copy to the Form can be switched on with `GOOGLE_FORM_MIRROR=true` (off by default).
