@@ -64,6 +64,18 @@ const ROW_COLORS = { Negative: '#f8d7da', Neutral: '#fff3cd', Positive: '#d4edda
 /*  WEB APP                                                                              */
 /* ===================================================================================== */
 
+/**
+ * Optional: run this once from the editor (pick "setup" in the function list ▸ Run)
+ * to create the Responses tab and headers now instead of on the first response.
+ * It also tells you whether the secret is set.
+ */
+function setup() {
+  sheet_();
+  const secret = PropertiesService.getScriptProperties().getProperty('API_SHARED_SECRET') || SHARED_SECRET;
+  const ok = secret && secret.length >= 32 && secret.indexOf('PASTE_') !== 0;
+  console.log('Responses tab is ready. Secret: ' + (ok ? 'set (' + secret.length + ' characters)' : 'NOT SET — paste it into SHARED_SECRET'));
+}
+
 function doGet() {
   return ContentService.createTextOutput('MK Jewels feedback receiver is running.');
 }
