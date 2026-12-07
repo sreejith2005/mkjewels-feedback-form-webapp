@@ -46,7 +46,7 @@ const en = {
     occasionHint: "We will keep the right designs ready and give you early access to new collections", // ORIGINAL hint
     timing: "When is the occasion?",
     source: "How did you first hear about MK Jewels?",
-    callback: "Would you like our store manager to call you and make it right?",
+    callback: "Would you like us to reach out to you and make it right?",
     notePromoter: "Would you like to share a few words about your experience?",
     notePassive: "Any remarks or suggestions for us?",
     noteDetractor: "Anything else you would like to tell us?",
@@ -69,7 +69,7 @@ const en = {
     occasion: { wedding: "Wedding in family", engagement: "Engagement", anniversary: "Anniversary", birthday: "Birthday", festival: "Festival", none: "Nothing planned" },
     timing: { within_1_month: "Within 1 month", "1_3_months": "1–3 months", "3_6_months": "3–6 months" },
     source: { friends_family: "Friends / family", instagram: "Instagram", google: "Google", walked_past: "Walked past store", ads: "Ads / hoardings", existing_customer: "Existing customer" },
-    callback: { yes: "Yes, please call me", no: "No, thank you" },
+    callback: { yes: "Yes, please reach out", no: "No, thank you" },
   },
 
   scale: {
@@ -113,17 +113,13 @@ const en = {
     promoter: "We're delighted you loved your experience! Customers like you are the heart of MK Jewels.", // ORIGINAL
     passive: "Thank you for your honest feedback. We'll work on making your next visit a perfect 10.", // ORIGINAL
     detractor: "We're truly sorry we didn't meet your expectations. Your feedback has gone straight to our management.", // ORIGINAL
-    detractorCallback: "We're truly sorry. Your request for a call has been recorded and shared with our store team.",
-    detractorCallbackHours: "We're truly sorry. Our store manager will call you within {hours} hours to make it right.", // ORIGINAL (24 h by default)
+    detractorCallback: "We're truly sorry. Our team will reach out to you soon to make it right.",
     rating: "Your rating: {score} / 10", // ORIGINAL
-    offerTitle: "A small thank-you",
-    offer: "Show this message at any MK Jewels store for a FREE jewellery cleaning & polish.", // ORIGINAL (disabled by default)
+    noteTitle: "A personal note",
+    note: "Thank you for taking the time to share this with us. Every word you've written will be read personally by our Director — it truly means a great deal to us.",
     reviewCta: "Share your experience on Google", // ORIGINAL
     referralCta: "Recommend us to a friend on WhatsApp",
-    referralOfferNote: "Your friend gets {offer}.", // ORIGINAL
-    referralOffer: "a special welcome gift on their first purchase", // ORIGINAL (configurable)
     referralMessage: "I just had a wonderful experience at MK Jewels. Do visit them{site}",
-    referralMessageOffer: "I just had a wonderful experience at MK Jewels. Visit them and mention my name{name} to get {offer}.", // ORIGINAL
     visitSite: "Visit mkjewels.in",
   },
 

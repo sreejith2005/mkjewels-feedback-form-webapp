@@ -1,8 +1,7 @@
 import "server-only";
 
 /**
- * Business configuration. Defaults reproduce the original page (gift, referral
- * offer, 24-hour callback message); each can be switched off with an environment variable.
+ * Business configuration. The page makes no offers, gifts or time-bound promises.
  * Copy for each item lives in the translation dictionaries (src/lib/i18n).
  */
 
@@ -18,24 +17,15 @@ export interface PublicConfig {
   siteUrl: string;
   /** null hides the founder line. */
   founderName: string | null;
-  offerEnabled: boolean;
   referralEnabled: boolean;
-  referralOfferEnabled: boolean;
-  /** Callback commitment in hours shown to customers who ask for a call (original: 24). null = no timeframe. */
-  callbackHours: number | null;
 }
 
 export function publicConfig(): PublicConfig {
   const e = process.env;
-  const raw = e.CALLBACK_COMMITMENT_HOURS?.trim();
-  const hours = raw === undefined || raw === "" ? 24 : Number(raw);
   return {
     siteUrl: OFFICIAL_SITE_URL,
     founderName: bool(e.FOUNDER_LINE_ENABLED, true) ? (e.FOUNDER_NAME?.trim() || "Ram Raimalani") : null,
-    offerEnabled: bool(e.THANKYOU_OFFER_ENABLED, true),
     referralEnabled: bool(e.REFERRAL_ENABLED, true),
-    referralOfferEnabled: bool(e.REFERRAL_OFFER_ENABLED, true),
-    callbackHours: Number.isFinite(hours) && hours > 0 ? hours : null,
   };
 }
 

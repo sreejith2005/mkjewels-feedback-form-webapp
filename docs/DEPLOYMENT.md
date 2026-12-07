@@ -50,7 +50,7 @@ Project ▸ Settings ▸ Environment Variables (Production):
 | `GOOGLE_REVIEW_URL` | *(optional)* your Google review link, shown to scores 9–10 |
 | `EXECUTIVES` | *(optional)* staff names, comma-separated; other `exec` names in links are dropped |
 
-Everything else has defaults that match the original page (gift for 7+, referral with welcome gift for 9–10, "manager will call you within 24 hours"); see `.env.example` to change them.
+Everything else has sensible defaults; see `.env.example`.
 
 Then **Deployments ▸ ⋯ ▸ Redeploy** so the variables take effect.
 

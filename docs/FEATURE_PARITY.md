@@ -22,10 +22,10 @@ IDs refer to `docs/REFERENCE_AUDIT.md`.
 | A13 | Executive from URL, validated against a list | `?exec=` + `EXECUTIVES` | `?exec=` from the link; if the optional `EXECUTIVES` env list is set, unknown names are dropped (as the original) | env | Tested | Staff list kept server-side, not in the page |
 | A14 | Google Form submission | browser `no-cors` POST | Optional server-side copy (`GOOGLE_FORM_MIRROR`, **off** by default); the sheet itself is the record | Google Form | Unit-tested format | The new sheet replaces the Form's answer sheet |
 | A15 | Pipe summary to "Customer Remarks" | client string | `legacySummary()`, byte-identical format, built server-side from pruned answers | — | Tested | Unchanged format; also writes structured columns |
-| A16 | Thank-you per segment; 24 h callback promise | hard-coded | Original messages ×4 languages, including "Our store manager will call you within 24 hours" (`CALLBACK_COMMITMENT_HOURS`, default 24) | env | Tested | Unchanged |
-| A17 | Thank-you gift (≥ 7) | constant | Same: shown for scores ≥ 7 (`THANKYOU_OFFER_ENABLED`, default on) | env | Tested | Unchanged |
+| A16 | Thank-you per segment; 24 h callback promise | hard-coded | Original messages ×4 languages, except the callback reply: "Our team will reach out to you soon to make it right" (no time promised) | — | Tested | Owner's decision |
+| A17 | Thank-you gift (≥ 7) | constant | **Removed.** Replaced by a personal note for everyone: their words will be read personally by the Director | — | Tested | Owner's decision: nothing is given free |
 | A18 | Google review link (promoters only) | constant | Same: shown for 9–10 when `GOOGLE_REVIEW_URL` is set; per-branch URLs supported | env | Tested | Unchanged |
-| A19 | WhatsApp referral + offer | promoters | Same, promoters only, with the welcome-gift wording (`REFERRAL_OFFER_ENABLED`, default on); nothing is sent automatically | env | Tested | Unchanged |
+| A19 | WhatsApp referral + offer | promoters | Promoters only, plain recommendation, **no reward wording**; nothing is sent automatically | env | Tested | Owner's decision |
 | A20 | "Done" memory, `?reset` | localStorage per device | Same per-reference memory (`mk_fb_<ref>`) and `?reset=1`; the sheet also refuses a second completion for the same ref; an unfinished questionnaire is restored from a local draft | — | Tested | Unchanged, plus server-side lock |
 | A21 | Link without `?t=` | Form only | Saved to the sheet as its own row (keyed by a browser-generated id, so retries never duplicate) | Apps Script | Tested | Now stored in the sheet too |
 | A22 | Footer branches | constant | `BRANCHES` in `src/config/business.ts` | — | Tested | Confirm the list (REFERENCE_AUDIT §4) |

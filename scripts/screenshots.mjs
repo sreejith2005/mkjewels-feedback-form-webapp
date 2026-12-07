@@ -85,7 +85,7 @@ try {
       await tapOption(page, "Long waiting time");
       await shot(page, `07-detractor-courtesy-${sizeName}`);
       await tapOption(page, "Fair");
-      await tapOption(page, "Yes, please call me");
+      await tapOption(page, "Yes, please reach out");
       await page.getByRole("button", { name: "Submit feedback" }).click();
       await page.waitForTimeout(1200);
       await shot(page, `08-detractor-done-${sizeName}`);

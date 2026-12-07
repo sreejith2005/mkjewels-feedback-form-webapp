@@ -23,7 +23,7 @@ export function Completion({
   score,
   segment,
   callback,
-  firstName,
+  firstName: _firstName,
   config,
   t,
 }: {
@@ -41,19 +41,14 @@ export function Completion({
       : segment === "passive"
         ? t.thanks.passive
         : callback
-          ? config.callbackHours
-            ? format(t.thanks.detractorCallbackHours, { hours: config.callbackHours })
-            : t.thanks.detractorCallback
+          ? t.thanks.detractorCallback
           : t.thanks.detractor;
 
-  // As in the original page: the thank-you gift for 7 and above; review and referral for 9–10.
-  const showGift = config.offerEnabled && score >= 7;
+  // Review and referral buttons for 9–10, as in the original page. No gifts or offers.
   const showReview = !!config.reviewUrl && score >= 9;
   const referral = (() => {
     if (segment !== "promoter" || !config.referralEnabled) return null;
-    const text = config.referralOfferEnabled
-      ? format(t.thanks.referralMessageOffer, { name: firstName ? ` (${firstName})` : "", offer: t.thanks.referralOffer })
-      : format(t.thanks.referralMessage, { site: `: ${config.siteUrl}` });
+    const text = format(t.thanks.referralMessage, { site: `: ${config.siteUrl}` });
     return `https://wa.me/?text=${encodeURIComponent(text)}`;
   })();
 
@@ -68,15 +63,13 @@ export function Completion({
       <p>{message}</p>
       <span className={s.score}>{format(t.thanks.rating, { score })}</span>
 
-      {(showGift || referral || showReview) && (
-        <div className={s.extras}>
-          {showGift && (
-            <div className={s.gift}>
-              <b>🎁 {t.thanks.offerTitle}</b>
-              <br />
-              {t.thanks.offer}
-            </div>
-          )}
+      <div className={s.extras}>
+        {/* A personal note for every customer (replaces the original free-gift box) */}
+        <div className={s.gift}>
+          <b>💌 {t.thanks.noteTitle}</b>
+          <br />
+          {t.thanks.note}
+        </div>
           {showReview && (
             <a className={s.btn} href={config.reviewUrl!} target="_blank" rel="noopener noreferrer">
               ⭐ {t.thanks.reviewCta}
@@ -89,11 +82,9 @@ export function Completion({
                 💬 {t.thanks.referralCta}
                 <span className="visually-hidden"> {t.a11y.externalLink}</span>
               </a>
-              {config.referralOfferEnabled && <p className={s.smallNote}>{format(t.thanks.referralOfferNote, { offer: t.thanks.referralOffer })}</p>}
             </>
           )}
-        </div>
-      )}
+      </div>
     </section>
   );
 }

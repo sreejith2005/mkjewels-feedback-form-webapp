@@ -87,7 +87,7 @@ export const SOURCE = opts([
 ] as const);
 
 export const CALLBACK = opts([
-  ["yes", "Yes, please call me"],
+  ["yes", "Yes, please reach out"],
   ["no", "No, thank you"],
 ] as const);
 
