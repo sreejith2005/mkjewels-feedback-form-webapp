@@ -1,6 +1,8 @@
 "use client";
 
+import Image from "next/image";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import logo from "../../../public/brand/mk-logo-full-gold.png";
 import { dict, format, LANG_COOKIE, type Lang } from "@/lib/i18n";
 import { type Answers, type QuestionId, type ChoiceQuestionId, segmentOf } from "@/lib/questionnaire/definition";
 import { applyAnswer, nextQuestion, progressFor, pruneAnswers, questionPath } from "@/lib/questionnaire/engine";
@@ -311,9 +313,9 @@ export default function FeedbackApp({ customer, refId, reset, config, initialLan
         <LanguageMenu lang={lang} onChange={changeLang} t={t} />
       </div>
       <header className={s.header}>
-        <p className={s.wordmark} lang="en">
-          MK JEWELS
-        </p>
+        <div className={s.wordmark}>
+          <Image src={logo} alt="MK Jewels" priority sizes="80px" className={s.logo} />
+        </div>
         <p className={s.navstrip}>
           {t.brand.stripA} <span aria-hidden="true">✦</span> {t.brand.stripB}
         </p>

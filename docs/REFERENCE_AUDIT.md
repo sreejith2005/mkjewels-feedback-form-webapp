@@ -125,7 +125,7 @@ Customer opens the HTML page (hosted anywhere)
 
 | File | Content | Used? |
 |---|---|---|
-| `WhatsApp Image 2026-06-24 at 13.01.41.jpeg` | **Official logo sheet** (several colourways of the MK JEWELS mark) | **Yes — the only source.** Cells are cropped and alpha-masked with flat brand colours (`scripts/build_brand_assets.py`); the mark's shape is not redrawn, distorted or given effects |
+| `WhatsApp Image 2026-06-24 at 13.01.41.jpeg` | **Official logo sheet** (several colourways of the MK JEWELS mark) | **Yes — the only source.** Superseded by the high-resolution logo in `mk-jewels-logos/` (gold monogram on black), from which `scripts/build_logo_assets.py` lifts the mark without redrawing it |
 | `WhatsApp Image 2026-06-24 at 13.01.41 (1).jpeg`, `13.01.40*.jpeg` | Smaller/other versions of the mark | Reference only |
 | `ChatGPT Image Nov 27, 2026, 12_22_09 PM.jpg` | **AI-generated image** (per its filename) | **Not used.** The brief forbids generated logos |
 

@@ -2,7 +2,7 @@ import Image from "next/image";
 import { redirect } from "next/navigation";
 import { currentUser } from "@/lib/auth/session";
 import { getEnv } from "@/lib/server/env";
-import logoGold from "../../../../public/brand/mk-jewels-gold.png";
+import logoGold from "../../../../public/brand/mk-logo-full-gold.png";
 import s from "@/components/manage/manage.module.css";
 
 const ERRORS: Record<string, string> = {
@@ -27,7 +27,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     <main className={s.login} lang="en">
       <div className={s.loginCard}>
         <div className={s.loginLogo}>
-          <Image src={logoGold} alt="MK Jewels" height={96} width={Math.round((logoGold.width / logoGold.height) * 96)} />
+          <Image src={logoGold} alt="MK Jewels" height={140} width={Math.round((logoGold.width / logoGold.height) * 140)} />
         </div>
         <h1>Customer Experience</h1>
         <p>Management dashboard. Sign in with an authorised Google account.</p>

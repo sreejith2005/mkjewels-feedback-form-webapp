@@ -68,7 +68,7 @@ src/
   lib/auth/                     session (jose HS256), Google OIDC
 apps-script/Code.gs             sheet receiver; creates its own tabs (deploy manually — DEPLOYMENT.md)
 reference/                      untouched originals (never served)
-scripts/                        brand asset builder, screenshot/overflow checker
+scripts/                        logo builder (build_logo_assets.py), screenshot/overflow checker
 tests/                          vitest suites
 ```
 

@@ -1,7 +1,7 @@
 /*
  * Customer page — follows the look of the original MK Jewels feedback page
  * (reference/MK-Jewels-Feedback-FINAL.html): white page, grey top strip,
- * MK JEWELS wordmark with the black strip, "RATE YOUR Experience" in Playfair +
+ * the official MK Jewels logo above the black strip, "RATE YOUR Experience" in Playfair +
  * Italianno, a soft grey question card, emoji scales and tap tiles.
  * Only changes from the original: a few colours are deepened slightly so small
  * text and number badges meet WCAG AA contrast, plus visible keyboard focus.
@@ -107,10 +107,19 @@
   text-align: center;
 }
 .wordmark {
-  font-size: 26px;
-  font-weight: 600;
-  letter-spacing: 5px;
-  line-height: 1.3;
+  margin: 0;
+  line-height: 0;
+}
+.logo {
+  display: block;
+  margin: 0 auto;
+  width: auto;
+  height: 124px;
+}
+@media (min-width: 600px) {
+  .logo {
+    height: 140px;
+  }
 }
 .navstrip {
   max-width: 1000px;

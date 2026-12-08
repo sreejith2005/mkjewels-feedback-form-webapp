@@ -25,3 +25,6 @@ Thumbs.db
 
 # original source files (staff names, form IDs) — kept locally, never in the public repo
 reference/
+
+# Logo source files (supplied by MK Jewels; web versions are built into public/brand)
+mk-jewels-logos/
